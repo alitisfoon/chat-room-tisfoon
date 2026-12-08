@@ -81,18 +81,22 @@
     <div id="chat-app" class="hidden flex-col h-full">
         <!-- هدر بالا -->
         <header class="h-14 bg-chat-panel border-b border-chat-border px-4 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-3">
-                <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-gray-900 text-gray-300 hover:text-white">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-gray-900 text-gray-300 hover:text-white shrink-0">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <h2 id="current-room-title" class="font-black text-sm sm:text-base text-white"># اتاق عمومی</h2>
+                    <h2 id="current-room-title" class="font-black text-sm sm:text-base text-white truncate"># اتاق عمومی</h2>
                 </div>
-                <span id="current-room-desc" class="hidden md:inline text-xs text-gray-400 border-r border-chat-border pr-3">گفت‌وگوی زنده بین همه کاربران</span>
+                <span id="current-room-desc" class="hidden md:inline text-xs text-gray-400 border-r border-chat-border pr-3 truncate">گفت‌وگوی زنده بین همه کاربران</span>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-[11px] font-bold">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                    <span>همگام ابری</span>
+                </span>
                 <button onclick="refreshMessagesNow()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-sky-400 hover:bg-gray-800" title="به‌روزرسانی پیام‌ها">
                     <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 </button>
@@ -155,6 +159,12 @@
                 <!-- لیست پیام‌ها -->
                 <div id="messages-container" class="flex-grow overflow-y-auto p-4 space-y-3"></div>
 
+                <!-- نمایش وضعیت در حال تایپ -->
+                <div id="typing-indicator" class="hidden px-4 pb-1 text-[11px] text-emerald-400 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce"></span>
+                    <span id="typing-text">کاربری در حال تایپ است...</span>
+                </div>
+
                 <!-- نوار ریپلای -->
                 <div id="reply-bar" class="hidden mx-4 mb-1 px-3 py-2 rounded-xl bg-chat-card border-r-4 border-sky-400 flex items-center justify-between text-xs">
                     <div class="truncate">
@@ -188,7 +198,7 @@
                     <button type="button" onclick="promptImageUrl()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال لینک عکس">
                         <i data-lucide="image" class="w-5 h-5"></i>
                     </button>
-                    <input type="text" id="message-input" autocomplete="off" placeholder="پیام خود را بنویسید..."
+                    <input type="text" id="message-input" oninput="handleTypingInput()" autocomplete="off" placeholder="پیام خود را بنویسید..."
                         class="flex-grow bg-gray-950 border border-chat-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
                     <button type="submit" class="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-500 text-gray-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shrink-0 hover:opacity-95">
                         <span>ارسال</span>
@@ -226,8 +236,12 @@
         let activeRoom = 'general';
         let replyTarget = null;
         let currentRoomMessages = [];
+        let lastMessageCount = 0;
+        let soundEnabled = true;
         let realtimeChannel = null;
         let pollTimer = null;
+        let typingHideTimer = null;
+        let lastTypingBroadcast = 0;
 
         const rooms = [
             { id: 'general', name: 'اتاق عمومی', desc: 'گفت‌وگوی زنده بین همه کاربران', icon: 'hash' },
@@ -242,6 +256,24 @@
             { id: 'u3', name: 'نیما_پرو', color: 'bg-amber-500', status: 'busy' },
             { id: 'u4', name: 'مدیر_تیسفون', color: 'bg-rose-500', status: 'online' }
         ];
+
+        function playNotificationSound() {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(680, ctx.currentTime);
+                gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.18);
+            } catch (e) {}
+        }
 
         window.selectAvatarColor = function(colorClass, btn) {
             selectedColor = colorClass;
@@ -303,14 +335,16 @@
 
         window.switchRoom = function(roomId, title, desc) {
             activeRoom = roomId;
+            lastMessageCount = 0;
             document.getElementById('current-room-title').textContent = title.startsWith('@') ? title : `# ${title}`;
             document.getElementById('current-room-desc').textContent = desc;
+            document.getElementById('typing-indicator').classList.add('hidden');
             cancelReply();
             renderRooms();
             loadAndSubscribeRoom(roomId);
         };
 
-        async function fetchRoomMessages(roomId) {
+        async function fetchRoomMessages(roomId, allowSound = false) {
             const { data, error } = await supabase
                 .from('messages')
                 .select('*')
@@ -318,13 +352,19 @@
                 .order('id', { ascending: true });
 
             if (!error && Array.isArray(data)) {
+                const hasNewIncoming = allowSound && data.length > lastMessageCount && lastMessageCount > 0;
+                const latestMsg = data[data.length - 1];
+                if (hasNewIncoming && latestMsg && currentUser && latestMsg.sender !== currentUser.name) {
+                    playNotificationSound();
+                }
+                lastMessageCount = data.length;
                 currentRoomMessages = data;
                 renderMessages();
             }
         }
 
         window.refreshMessagesNow = function() {
-            fetchRoomMessages(activeRoom);
+            fetchRoomMessages(activeRoom, false);
         };
 
         async function loadAndSubscribeRoom(roomId) {
@@ -334,19 +374,42 @@
             }
             if (pollTimer) clearInterval(pollTimer);
 
-            await fetchRoomMessages(roomId);
+            await fetchRoomMessages(roomId, false);
 
             realtimeChannel = supabase
                 .channel(`room-${roomId}`)
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `room=eq.${roomId}` }, () => {
-                    fetchRoomMessages(roomId);
+                    fetchRoomMessages(roomId, true);
+                })
+                .on('broadcast', { event: 'typing' }, ({ payload }) => {
+                    if (!payload || !currentUser || payload.sender === currentUser.name) return;
+                    const indicator = document.getElementById('typing-indicator');
+                    const textEl = document.getElementById('typing-text');
+                    textEl.textContent = `${payload.sender} در حال تایپ است...`;
+                    indicator.classList.remove('hidden');
+                    clearTimeout(typingHideTimer);
+                    typingHideTimer = setTimeout(() => {
+                        indicator.classList.add('hidden');
+                    }, 2200);
                 })
                 .subscribe();
 
             pollTimer = setInterval(() => {
-                fetchRoomMessages(roomId);
+                fetchRoomMessages(roomId, true);
             }, 3000);
         }
+
+        window.handleTypingInput = function() {
+            if (!realtimeChannel || !currentUser) return;
+            const now = Date.now();
+            if (now - lastTypingBroadcast < 1200) return;
+            lastTypingBroadcast = now;
+            realtimeChannel.send({
+                type: 'broadcast',
+                event: 'typing',
+                payload: { sender: currentUser.name }
+            });
+        };
 
         function renderOnlineUsers() {
             const list = document.getElementById('online-users-list');
@@ -382,6 +445,46 @@
             renderOnlineUsers();
         };
 
+        function renderReactionsHtml(msg) {
+            const emojis = ['👍', '❤️', '😂'];
+            const rx = (msg.reactions && typeof msg.reactions === 'object') ? msg.reactions : {};
+            return emojis.map(em => {
+                const count = Number(rx[em] || 0);
+                return `<button type="button" onclick="toggleReaction('${msg.id}', '${em}')"
+                    class="px-1.5 py-0.5 rounded-lg bg-gray-900/80 hover:bg-gray-800 border border-chat-border text-[11px] flex items-center gap-1 transition-colors">
+                    <span>${em}</span>
+                    ${count > 0 ? `<span class="text-sky-400 font-mono">${count}</span>` : ''}
+                </button>`;
+            }).join('');
+        }
+
+        window.toggleReaction = async function(msgId, emoji) {
+            const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
+            if (!msg) return;
+            const currentReactions = (msg.reactions && typeof msg.reactions === 'object') ? { ...msg.reactions } : {};
+            currentReactions[emoji] = Number(currentReactions[emoji] || 0) + 1;
+
+            const { error } = await supabase
+                .from('messages')
+                .update({ reactions: currentReactions })
+                .eq('id', msg.id);
+
+            if (!error) {
+                await fetchRoomMessages(activeRoom, false);
+            }
+        };
+
+        window.deleteMessageById = async function(msgId) {
+            const { error } = await supabase
+                .from('messages')
+                .delete()
+                .eq('id', msgId);
+
+            if (!error) {
+                await fetchRoomMessages(activeRoom, false);
+            }
+        };
+
         function renderMessages() {
             const container = document.getElementById('messages-container');
             if (!currentRoomMessages.length) {
@@ -403,8 +506,12 @@
                         </div>
                         ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
                         <p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(m.text || '')}</p>
-                        <div class="flex items-center justify-end gap-2 pt-1 text-[11px] text-gray-400">
-                            <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
+                        <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50">
+                            <div class="flex items-center gap-1">${renderReactionsHtml(m)}</div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
+                                ${isMine ? `<button onclick="deleteMessageById('${m.id}')" class="text-rose-400/80 hover:text-rose-400">حذف</button>` : ''}
+                            </div>
                         </div>
                     </div>
                 </div>`;
@@ -432,13 +539,14 @@
                 sender: currentUser.name,
                 text: text || 'تصویر ارسال شد',
                 image: customImage || null,
+                reactions: {},
                 time
             }]);
 
             if (!error) {
                 input.value = '';
                 cancelReply();
-                await fetchRoomMessages(activeRoom);
+                await fetchRoomMessages(activeRoom, false);
             }
         };
 
@@ -465,6 +573,7 @@
             const input = document.getElementById('message-input');
             input.value += emoji;
             input.focus();
+            handleTypingInput();
         };
 
         window.promptImageUrl = function() {
@@ -475,6 +584,7 @@
         window.clearCurrentRoomChat = async function() {
             await supabase.from('messages').delete().eq('room', activeRoom);
             currentRoomMessages = [];
+            lastMessageCount = 0;
             renderMessages();
         };
 
@@ -483,9 +593,10 @@
         };
 
         window.toggleSound = function() {
+            soundEnabled = !soundEnabled;
             const btn = document.getElementById('sound-btn');
-            btn.classList.toggle('text-sky-400');
-            btn.classList.toggle('text-gray-500');
+            btn.classList.toggle('text-sky-400', soundEnabled);
+            btn.classList.toggle('text-gray-500', !soundEnabled);
         };
 
         function escapeHtml(str) {
