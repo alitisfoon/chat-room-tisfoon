@@ -47,7 +47,7 @@
                 </div>
                 <div>
                     <h1 class="text-xl font-black text-white">تیسفون چت</h1>
-                    <p class="text-xs text-gray-400">چت‌روم فارسی سریع با اتاق‌های عمومی و گفت‌وگوی خصوصی</p>
+                    <p class="text-xs text-gray-400">چت‌روم فارسی زنده با اتاق‌های عمومی و گفت‌وگوی خصوصی</p>
                 </div>
             </div>
 
@@ -89,14 +89,17 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
                     <h2 id="current-room-title" class="font-black text-sm sm:text-base text-white"># اتاق عمومی</h2>
                 </div>
-                <span id="current-room-desc" class="hidden md:inline text-xs text-gray-400 border-r border-chat-border pr-3">گفت‌وگوی آزاد بین همه کاربران آنلاین</span>
+                <span id="current-room-desc" class="hidden md:inline text-xs text-gray-400 border-r border-chat-border pr-3">گفت‌وگوی زنده بین همه کاربران</span>
             </div>
 
             <div class="flex items-center gap-2">
+                <button onclick="refreshMessagesNow()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-sky-400 hover:bg-gray-800" title="به‌روزرسانی پیام‌ها">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
                 <button onclick="toggleSound()" id="sound-btn" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-sky-400 hover:bg-gray-800" title="صدا">
                     <i data-lucide="volume-2" class="w-4 h-4"></i>
                 </button>
-                <button onclick="clearCurrentRoomChat()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-gray-400 hover:text-rose-400" title="پاک‌سازی صفحه">
+                <button onclick="clearCurrentRoomChat()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-gray-400 hover:text-rose-400" title="پاک‌سازی پیام‌های این اتاق">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
                 <button onclick="leaveChatRoom()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-bold transition-colors">
@@ -152,10 +155,7 @@
                 <!-- لیست پیام‌ها -->
                 <div id="messages-container" class="flex-grow overflow-y-auto p-4 space-y-3"></div>
 
-                <!-- نشانگر در حال تایپ -->
-                <div id="typing-indicator" class="px-4 py-1 text-[11px] text-sky-400 hidden"></div>
-
-                <!-- نوار ریپلای (در صورت انتخاب پیام) -->
+                <!-- نوار ریپلای -->
                 <div id="reply-bar" class="hidden mx-4 mb-1 px-3 py-2 rounded-xl bg-chat-card border-r-4 border-sky-400 flex items-center justify-between text-xs">
                     <div class="truncate">
                         <span class="text-sky-400 font-bold" id="reply-to-user"></span>:
@@ -212,23 +212,27 @@
         </div>
     </div>
 
-    <script>
-        const STORAGE_KEYS = {
-            user: 'tisfoon_chat_user_v1',
-            messages: 'tisfoon_chat_msgs_v1'
-        };
+    <script type="module">
+        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-        const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('tisfoon_live_chat') : null;
+        const SUPABASE_URL = "https://wvkxldcoihjrrosrjhit.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_sHEB6veuV2k_JznSloHCHA_Qu76GF39";
+
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const USER_STORAGE_KEY = 'tisfoon_chat_user_v1';
         let selectedColor = 'bg-sky-500';
         let currentUser = null;
         let activeRoom = 'general';
         let replyTarget = null;
-        let soundEnabled = true;
+        let currentRoomMessages = [];
+        let realtimeChannel = null;
+        let pollTimer = null;
 
         const rooms = [
-            { id: 'general', name: 'اتاق عمومی', desc: 'گفت‌وگوی آزاد بین همه کاربران آنلاین', icon: 'hash' },
-            { id: 'tech', name: 'فناوری و موبایل', desc: 'بحث درباره گوشی، کامپیوتر و هوش مصنوعی', icon: 'cpu' },
-            { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌های آنلاین و معرفی بازی', icon: 'gamepad-2' },
+            { id: 'general', name: 'اتاق عمومی', desc: 'گفت‌وگوی زنده بین همه کاربران', icon: 'hash' },
+            { id: 'tech', name: 'فناوری و موبایل', desc: 'بحث درباره گوشی، سخت‌افزار و هوش مصنوعی', icon: 'cpu' },
+            { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌ها و معرفی بازی', icon: 'gamepad-2' },
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', icon: 'life-buoy' }
         ];
 
@@ -239,56 +243,26 @@
             { id: 'u4', name: 'مدیر_تیسفون', color: 'bg-rose-500', status: 'online' }
         ];
 
-        let messagesByRoom = JSON.parse(localStorage.getItem(STORAGE_KEYS.messages) || 'null') || {
-            general: [
-                {
-                    id: 101,
-                    sender: 'مدیر_تیسفون',
-                    color: 'bg-rose-500',
-                    text: 'به تیسفون چت خوش آمدید! می‌توانید در اتاق‌های مختلف گفت‌وگو کنید یا روی نام کاربران برای چت خصوصی کلیک نمایید.',
-                    time: '۱۲:۰۰',
-                    reactions: { '❤️': 3, '🔥': 2 }
-                }
-            ],
-            tech: [
-                {
-                    id: 102,
-                    sender: 'سارا_تک',
-                    color: 'bg-purple-500',
-                    text: 'به نظرتون بهترین پردازنده میان‌رده امسال کدومه؟',
-                    time: '۱۲:۰۵',
-                    reactions: { '👍': 1 }
-                }
-            ],
-            gaming: [],
-            support: []
-        };
-
-        function selectAvatarColor(colorClass, btn) {
+        window.selectAvatarColor = function(colorClass, btn) {
             selectedColor = colorClass;
             document.querySelectorAll('.color-opt').forEach(el => el.classList.remove('ring-2', 'ring-white'));
             btn.classList.add('ring-2', 'ring-white');
-        }
+        };
 
-        function joinChatRoom(e) {
+        window.joinChatRoom = function(e) {
             e.preventDefault();
             const nickname = document.getElementById('join-nickname').value.trim();
             if (!nickname) return;
-            currentUser = {
-                id: 'me_' + Date.now(),
-                name: nickname,
-                color: selectedColor,
-                status: 'online'
-            };
-            localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
+            currentUser = { id: 'me_' + Date.now(), name: nickname, color: selectedColor, status: 'online' };
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
             enterChatUI();
-        }
+        };
 
         function enterChatUI() {
             document.getElementById('join-screen').classList.add('hidden');
-            const app = document.getElementById('chat-app');
-            app.classList.remove('hidden');
-            app.classList.add('flex');
+            const appEl = document.getElementById('chat-app');
+            appEl.classList.remove('hidden');
+            appEl.classList.add('flex');
 
             document.getElementById('my-nickname-display').textContent = currentUser.name;
             const avatar = document.getElementById('my-avatar');
@@ -297,42 +271,81 @@
 
             renderRooms();
             renderOnlineUsers();
-            renderMessages();
+            loadAndSubscribeRoom(activeRoom);
             lucide.createIcons();
         }
 
-        function leaveChatRoom() {
-            localStorage.removeItem(STORAGE_KEYS.user);
+        window.leaveChatRoom = function() {
+            localStorage.removeItem(USER_STORAGE_KEY);
             currentUser = null;
+            if (pollTimer) clearInterval(pollTimer);
             document.getElementById('chat-app').classList.add('hidden');
             document.getElementById('chat-app').classList.remove('flex');
             document.getElementById('join-screen').classList.remove('hidden');
-        }
+        };
 
         function renderRooms() {
             const list = document.getElementById('rooms-list');
             list.innerHTML = rooms.map(r => {
                 const isActive = activeRoom === r.id;
-                return `
-                <button onclick="switchRoom('${r.id}', '${r.name}', '${r.desc}')"
+                return `<button onclick="switchRoom('${r.id}', '${r.name}', '${r.desc}')"
                     class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${isActive ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'text-gray-300 hover:bg-gray-900'}">
-                    <span class="flex items-center gap-2">
-                        <i data-lucide="${r.icon}" class="w-4 h-4"></i>
-                        <span>${r.name}</span>
-                    </span>
+                    <span class="flex items-center gap-2"><i data-lucide="${r.icon}" class="w-4 h-4"></i><span>${r.name}</span></span>
                 </button>`;
             }).join('');
             lucide.createIcons();
         }
 
-        function switchRoom(roomId, title, desc) {
+        function getDmRoomId(targetName) {
+            const pair = [currentUser?.name || 'guest', targetName].sort();
+            return 'dm_' + encodeURIComponent(pair[0] + '__' + pair[1]);
+        }
+
+        window.switchRoom = function(roomId, title, desc) {
             activeRoom = roomId;
             document.getElementById('current-room-title').textContent = title.startsWith('@') ? title : `# ${title}`;
             document.getElementById('current-room-desc').textContent = desc;
-            if (!messagesByRoom[roomId]) messagesByRoom[roomId] = [];
             cancelReply();
             renderRooms();
-            renderMessages();
+            loadAndSubscribeRoom(roomId);
+        };
+
+        async function fetchRoomMessages(roomId) {
+            const { data, error } = await supabase
+                .from('messages')
+                .select('*')
+                .eq('room', roomId)
+                .order('id', { ascending: true });
+
+            if (!error && Array.isArray(data)) {
+                currentRoomMessages = data;
+                renderMessages();
+            }
+        }
+
+        window.refreshMessagesNow = function() {
+            fetchRoomMessages(activeRoom);
+        };
+
+        async function loadAndSubscribeRoom(roomId) {
+            if (realtimeChannel) {
+                await supabase.removeChannel(realtimeChannel);
+                realtimeChannel = null;
+            }
+            if (pollTimer) clearInterval(pollTimer);
+
+            await fetchRoomMessages(roomId);
+
+            realtimeChannel = supabase
+                .channel(`room-${roomId}`)
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `room=eq.${roomId}` }, () => {
+                    fetchRoomMessages(roomId);
+                })
+                .subscribe();
+
+            pollTimer = setInterval(() => {
+                fetchRoomMessages(roomId);
+            }, 3000);
         }
 
         function renderOnlineUsers() {
@@ -342,8 +355,7 @@
             list.innerHTML = allUsers.map(u => {
                 const isMe = currentUser && u.id === currentUser.id;
                 const dotColor = u.status === 'busy' ? 'bg-amber-400' : (u.status === 'away' ? 'bg-gray-400' : 'bg-emerald-400');
-                return `
-                <div ${isMe ? '' : `onclick="openPrivateChat('${u.name}')"`}
+                return `<div ${isMe ? '' : `onclick="openPrivateChat('${u.name}')"`}
                     class="flex items-center justify-between p-2 rounded-xl ${isMe ? 'bg-gray-900/60' : 'hover:bg-gray-900 cursor-pointer'} transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="relative">
@@ -358,22 +370,21 @@
             lucide.createIcons();
         }
 
-        function openPrivateChat(targetName) {
-            const dmId = `dm_${targetName}`;
-            switchRoom(dmId, `@ گفت‌وگوی خصوصی با ${targetName}`, 'پیام خصوصی مستقیم');
-        }
+        window.openPrivateChat = function(targetName) {
+            const dmId = getDmRoomId(targetName);
+            switchRoom(dmId, `@ گفت‌وگوی خصوصی با ${targetName}`, 'پیام خصوصی مستقیم (همگام‌سازی ابری)');
+        };
 
-        function updateMyStatus() {
+        window.updateMyStatus = function() {
             if (!currentUser) return;
             currentUser.status = document.getElementById('my-status-select').value;
-            localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(currentUser));
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
             renderOnlineUsers();
-        }
+        };
 
         function renderMessages() {
             const container = document.getElementById('messages-container');
-            const msgs = messagesByRoom[activeRoom] || [];
-            if (msgs.length === 0) {
+            if (!currentRoomMessages.length) {
                 container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-gray-500 text-xs gap-2">
                     <i data-lucide="message-circle" class="w-8 h-8 opacity-40"></i>
                     <p>هنوز پیامی در این اتاق ارسال نشده است. اولین پیام را بفرستید!</p>
@@ -382,29 +393,18 @@
                 return;
             }
 
-            container.innerHTML = msgs.map(m => {
+            container.innerHTML = currentRoomMessages.map(m => {
                 const isMine = currentUser && m.sender === currentUser.name;
-                const reactionsHtml = Object.entries(m.reactions || {}).map(([emoji, count]) =>
-                    `<button onclick="addReaction(${m.id}, '${emoji}')" class="px-2 py-0.5 rounded-full bg-gray-900 border border-chat-border text-[11px] hover:border-sky-400">${emoji} ${count}</button>`
-                ).join('');
-
-                return `
-                <div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
+                return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
                     <div class="max-w-[85%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
                             <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${m.sender}')">${m.sender}</span>
-                            <span class="text-gray-500 font-mono">${m.time}</span>
+                            <span class="text-gray-500 font-mono">${m.time || ''}</span>
                         </div>
-                        ${m.replyTo ? `<div class="text-[11px] bg-gray-950/90 border-r-2 border-sky-400 px-2.5 py-1 rounded text-gray-400 truncate">پاسخ به <b>${m.replyTo.sender}</b>: ${m.replyTo.text}</div>` : ''}
-                        ${m.image ? `<img src="${m.image}" alt="تصویر ارسالی" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
-                        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(m.text)}</p>
-                        <div class="flex items-center justify-between gap-2 pt-1">
-                            <div class="flex items-center gap-1 flex-wrap">${reactionsHtml}</div>
-                            <div class="flex items-center gap-1.5 text-gray-400">
-                                <button onclick="addReaction(${m.id}, '❤️')" class="hover:text-rose-400 text-xs">❤️</button>
-                                <button onclick="addReaction(${m.id}, '👍')" class="hover:text-sky-400 text-xs">👍</button>
-                                <button onclick="setReply(${m.id})" class="hover:text-white text-[11px]">پاسخ</button>
-                            </div>
+                        ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
+                        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(m.text || '')}</p>
+                        <div class="flex items-center justify-end gap-2 pt-1 text-[11px] text-gray-400">
+                            <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
                         </div>
                     </div>
                 </div>`;
@@ -414,111 +414,87 @@
             lucide.createIcons();
         }
 
-        function sendMessage(e, customImage = null) {
+        window.sendMessage = async function(e, customImage = null) {
             if (e) e.preventDefault();
             if (!currentUser) return;
             const input = document.getElementById('message-input');
-            const text = input.value.trim();
+            let text = input.value.trim();
             if (!text && !customImage) return;
+            if (replyTarget) {
+                text = `(پاسخ به ${replyTarget.sender}: ${replyTarget.text}) ` + text;
+            }
 
             const now = new Date();
             const time = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-            const msgObj = {
-                id: Date.now(),
+
+            const { error } = await supabase.from('messages').insert([{
+                room: activeRoom,
                 sender: currentUser.name,
-                color: currentUser.color,
                 text: text || 'تصویر ارسال شد',
-                image: customImage,
-                replyTo: replyTarget,
-                time,
-                reactions: {}
-            };
+                image: customImage || null,
+                time
+            }]);
 
-            if (!messagesByRoom[activeRoom]) messagesByRoom[activeRoom] = [];
-            messagesByRoom[activeRoom].push(msgObj);
-            localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messagesByRoom));
-            if (channel) channel.postMessage({ room: activeRoom, messages: messagesByRoom[activeRoom] });
+            if (!error) {
+                input.value = '';
+                cancelReply();
+                await fetchRoomMessages(activeRoom);
+            }
+        };
 
-            input.value = '';
-            cancelReply();
-            renderMessages();
-        }
-
-        if (channel) {
-            channel.onmessage = (event) => {
-                if (event.data && event.data.room) {
-                    messagesByRoom[event.data.room] = event.data.messages;
-                    if (event.data.room === activeRoom) renderMessages();
-                }
-            };
-        }
-
-        function addReaction(msgId, emoji) {
-            const list = messagesByRoom[activeRoom] || [];
-            const msg = list.find(m => m.id === msgId);
+        window.setReplyById = function(msgId) {
+            const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
             if (!msg) return;
-            if (!msg.reactions) msg.reactions = {};
-            msg.reactions[emoji] = (msg.reactions[emoji] || 0) + 1;
-            localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messagesByRoom));
-            renderMessages();
-        }
-
-        function setReply(msgId) {
-            const msg = (messagesByRoom[activeRoom] || []).find(m => m.id === msgId);
-            if (!msg) return;
-            replyTarget = { sender: msg.sender, text: msg.text.slice(0, 50) };
+            replyTarget = { sender: msg.sender, text: (msg.text || '').slice(0, 50) };
             document.getElementById('reply-to-user').textContent = msg.sender;
             document.getElementById('reply-to-text').textContent = replyTarget.text;
             document.getElementById('reply-bar').classList.remove('hidden');
             document.getElementById('message-input').focus();
-        }
+        };
 
-        function cancelReply() {
+        window.cancelReply = function() {
             replyTarget = null;
             document.getElementById('reply-bar').classList.add('hidden');
-        }
+        };
 
-        function toggleEmojiBar() {
+        window.toggleEmojiBar = function() {
             document.getElementById('emoji-picker-bar').classList.toggle('hidden');
-        }
+        };
 
-        function insertEmoji(emoji) {
+        window.insertEmoji = function(emoji) {
             const input = document.getElementById('message-input');
             input.value += emoji;
             input.focus();
-        }
+        };
 
-        function promptImageUrl() {
+        window.promptImageUrl = function() {
             const url = prompt('لینک مستقیم تصویر (https://...) را وارد کنید:');
-            if (url && url.startsWith('http')) {
-                sendMessage(null, url.trim());
-            }
-        }
+            if (url && url.startsWith('http')) sendMessage(null, url.trim());
+        };
 
-        function clearCurrentRoomChat() {
-            messagesByRoom[activeRoom] = [];
-            localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messagesByRoom));
+        window.clearCurrentRoomChat = async function() {
+            await supabase.from('messages').delete().eq('room', activeRoom);
+            currentRoomMessages = [];
             renderMessages();
-        }
+        };
 
-        function toggleMobileSidebar() {
+        window.toggleMobileSidebar = function() {
             document.getElementById('rooms-sidebar').classList.toggle('translate-x-full');
-        }
+        };
 
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
+        window.toggleSound = function() {
             const btn = document.getElementById('sound-btn');
-            btn.classList.toggle('text-sky-400', soundEnabled);
-            btn.classList.toggle('text-gray-500', !soundEnabled);
-        }
+            btn.classList.toggle('text-sky-400');
+            btn.classList.toggle('text-gray-500');
+        };
 
         function escapeHtml(str) {
-            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
-            const saved = localStorage.getItem(STORAGE_KEYS.user);
+            const saved = localStorage.getItem(USER_STORAGE_KEY);
             if (saved) {
                 try {
                     currentUser = JSON.parse(saved);
