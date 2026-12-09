@@ -215,7 +215,7 @@
         </div>
     </div>
 
-    <!-- ==================== پنل رصد زنده، بلاک، نظرسنجی و ارتقای کاربران (مخصوص مدیر) ==================== -->
+    <!-- ==================== پنل رصد زنده، بلاک، نظرسنجی و ارتقای کاربران (فقط برای مدیر) ==================== -->
     <div id="admin-monitor-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
         <div class="w-full max-w-5xl max-h-[90vh] bg-chat-panel border border-amber-500/40 rounded-2xl flex flex-col overflow-hidden shadow-2xl">
             <div class="px-5 py-3.5 bg-gray-950 border-b border-chat-border flex items-center justify-between">
@@ -335,7 +335,6 @@
             </div>
         </header>
 
-        <!-- بنر دعوت‌نامه دریافت‌شده برای کاربر -->
         <div id="invite-toast-banner" class="hidden bg-emerald-500/15 border-b border-emerald-500/40 px-4 py-2 flex items-center justify-between gap-3 text-xs shrink-0">
             <span id="invite-toast-text" class="text-emerald-200 font-bold"></span>
             <div class="flex items-center gap-2 shrink-0">
@@ -570,6 +569,23 @@
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', vibe: 'راهنمایی و ارتباط با مدیریت', icon: 'life-buoy' }
         ];
 
+        function verifyAdminSession() {
+            const valid = Boolean(
+                currentUser &&
+                currentUser.name === ADMIN_USERNAME &&
+                currentUser.isAdmin === true &&
+                isAdmin === true
+            );
+            if (!valid) {
+                const modal = document.getElementById('admin-monitor-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            }
+            return valid;
+        }
+
         window.openUserActionModal = function(targetName) {
             if (!targetName || (currentUser && targetName === currentUser.name)) return;
             selectedTargetUser = targetName;
@@ -579,7 +595,7 @@
             document.getElementById('action-modal-sub').textContent = onlineInfo?.bio ? `${roomLabel} • ${onlineInfo.bio}` : `وضعیت: ${roomLabel}`;
 
             const adminBox = document.getElementById('menu-admin-actions');
-            if (isAdmin) {
+            if (verifyAdminSession()) {
                 adminBox.classList.remove('hidden');
             } else {
                 adminBox.classList.add('hidden');
@@ -694,21 +710,21 @@
         window.triggerPromoteFromMenu = async function() {
             const target = selectedTargetUser;
             closeUserActionModal();
-            if (!isAdmin || !target) return;
+            if (!verifyAdminSession() || !target) return;
             await togglePromoteUser(target);
         };
 
         window.triggerHonorFromMenu = async function() {
             const target = selectedTargetUser;
             closeUserActionModal();
-            if (!isAdmin || !target) return;
+            if (!verifyAdminSession() || !target) return;
             await toggleHonorUser(target);
         };
 
         window.triggerBlockFromMenu = async function() {
             const target = selectedTargetUser;
             closeUserActionModal();
-            if (!isAdmin || !target || target === ADMIN_USERNAME) return;
+            if (!verifyAdminSession() || !target || target === ADMIN_USERNAME) return;
             if (blockedUsers.includes(target)) {
                 blockedUsers = blockedUsers.filter(u => u !== target);
             } else {
@@ -827,14 +843,14 @@
         }
 
         window.toggleCalmModeForActiveRoom = async function() {
-            if (!isAdmin) return;
+            if (!verifyAdminSession()) return;
             calmRooms[activeRoom] = !Boolean(calmRooms[activeRoom]);
             renderCalmModeBadge();
             await syncRoomSettingsToCloud(activeRoom);
         };
 
         window.saveRoomPoll = async function() {
-            if (!isAdmin) return;
+            if (!verifyAdminSession()) return;
             const q = document.getElementById('poll-question-input').value.trim();
             const o1 = document.getElementById('poll-opt1-input').value.trim();
             const o2 = document.getElementById('poll-opt2-input').value.trim();
@@ -854,7 +870,7 @@
         };
 
         window.clearRoomPoll = async function() {
-            if (!isAdmin) return;
+            if (!verifyAdminSession()) return;
             delete roomPolls[activeRoom];
             document.getElementById('poll-question-input').value = '';
             document.getElementById('poll-opt1-input').value = '';
@@ -959,6 +975,10 @@
 
             let adminMode = false;
             if (nickname === ADMIN_USERNAME || nickname.includes('مدیر')) {
+                if (nickname !== ADMIN_USERNAME) {
+                    alert('فقط نام کاربری رسمی مدیر مجاز به ورود به بخش مدیریت است.');
+                    return;
+                }
                 const enteredPass = document.getElementById('join-admin-pass').value.trim();
                 if (enteredPass !== ADMIN_PASSWORD) {
                     alert('رمز مدیریت نادرست است!');
@@ -982,8 +1002,11 @@
         };
 
         async function enterChatUI() {
-            isAdmin = Boolean(currentUser?.isAdmin || currentUser?.name === ADMIN_USERNAME);
+            isAdmin = Boolean(currentUser?.isAdmin === true && currentUser?.name === ADMIN_USERNAME);
+            currentUser.isAdmin = isAdmin;
             currentUser.room = activeRoom;
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+
             document.getElementById('join-screen').classList.add('hidden');
             const appEl = document.getElementById('chat-app');
             appEl.classList.remove('hidden');
@@ -996,6 +1019,8 @@
             } else {
                 adminBtn.classList.add('hidden');
                 adminBtn.classList.remove('inline-flex');
+                document.getElementById('admin-monitor-modal').classList.add('hidden');
+                document.getElementById('admin-monitor-modal').classList.remove('flex');
             }
 
             syncMyProfileUI();
@@ -1015,10 +1040,12 @@
                 await supabase.removeChannel(adminMonitorChannel);
                 adminMonitorChannel = null;
             }
+            if (!verifyAdminSession()) return;
+
             adminMonitorChannel = supabase.channel('tisfoon-admin-monitor');
             adminMonitorChannel
                 .on('broadcast', { event: 'admin_copy' }, ({ payload }) => {
-                    if (!isAdmin || !payload) return;
+                    if (!verifyAdminSession() || !payload) return;
                     adminLiveEvents.unshift(payload);
                     adminAlertCounter += 1;
                     document.getElementById('admin-alert-count').textContent = adminAlertCounter;
@@ -1031,6 +1058,7 @@
         }
 
         function renderAdminLiveCopies() {
+            if (!verifyAdminSession()) return;
             const box = document.getElementById('admin-live-copies');
             if (!adminLiveEvents.length) {
                 box.innerHTML = `<p class="text-gray-500 text-center py-8">هنوز فعالیت جدیدی در این جلسه ثبت نشده است.</p>`;
@@ -1064,6 +1092,7 @@
         }
 
         window.toggleBlockUser = async function() {
+            if (!verifyAdminSession()) return;
             const input = document.getElementById('block-user-input');
             const name = input.value.trim();
             if (!name || name === ADMIN_USERNAME) return;
@@ -1078,13 +1107,14 @@
         };
 
         window.unblockSpecificUser = async function(name) {
+            if (!verifyAdminSession()) return;
             blockedUsers = blockedUsers.filter(u => u !== name);
             renderBlockedChips();
             await syncRoomSettingsToCloud(activeRoom);
         };
 
         window.togglePromoteUser = async function(username) {
-            if (!username) return;
+            if (!verifyAdminSession() || !username) return;
             if (promotedUsers.includes(username)) {
                 promotedUsers = promotedUsers.filter(u => u !== username);
             } else {
@@ -1097,7 +1127,7 @@
         };
 
         window.toggleHonorUser = async function(username) {
-            if (!username) return;
+            if (!verifyAdminSession() || !username) return;
             if (honorUsers.includes(username)) {
                 honorUsers = honorUsers.filter(u => u !== username);
             } else {
@@ -1111,7 +1141,7 @@
 
         function renderAdminActiveUsers() {
             const box = document.getElementById('admin-active-users-list');
-            if (!box) return;
+            if (!box || !verifyAdminSession()) return;
             const names = Array.from(new Set([
                 ...Object.keys(userActivityCounts),
                 ...promotedUsers,
@@ -1150,7 +1180,7 @@
         }
 
         window.openAdminMonitor = async function() {
-            if (!isAdmin) return;
+            if (!verifyAdminSession()) return;
             adminAlertCounter = 0;
             document.getElementById('admin-alert-count').textContent = '0';
             const modal = document.getElementById('admin-monitor-modal');
@@ -1171,6 +1201,7 @@
         };
 
         window.loadAllAdminMessages = async function() {
+            if (!verifyAdminSession()) return;
             const { data, error } = await supabase
                 .from('messages')
                 .select('*')
@@ -1213,14 +1244,14 @@
         };
 
         window.pinMessageText = async function(text) {
-            if (!isAdmin || !text) return;
+            if (!verifyAdminSession() || !text) return;
             pinnedMessages[activeRoom] = text;
             renderPinnedBanner();
             await syncRoomSettingsToCloud(activeRoom);
         };
 
         window.unpinMessage = async function() {
-            if (!isAdmin) return;
+            if (!verifyAdminSession()) return;
             delete pinnedMessages[activeRoom];
             renderPinnedBanner();
             await syncRoomSettingsToCloud(activeRoom);
@@ -1234,7 +1265,7 @@
             if (pinned) {
                 textEl.textContent = pinned;
                 banner.classList.remove('hidden');
-                if (isAdmin) unpinBtn.classList.remove('hidden');
+                if (verifyAdminSession()) unpinBtn.classList.remove('hidden');
                 else unpinBtn.classList.add('hidden');
             } else {
                 banner.classList.add('hidden');
@@ -1271,10 +1302,14 @@
                 alert('این نام در لیست کاربران محدودشده است.');
                 return;
             }
+            if (newName === ADMIN_USERNAME && !verifyAdminSession()) {
+                alert('تغییر نام به نام رسمی مدیر بدون احراز هویت مدیریت مجاز نیست.');
+                return;
+            }
             currentUser.name = newName;
             currentUser.bio = newBio;
             currentUser.color = editSelectedColor;
-            currentUser.isAdmin = (newName === ADMIN_USERNAME) || isAdmin;
+            currentUser.isAdmin = verifyAdminSession() && newName === ADMIN_USERNAME;
             localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
             syncMyProfileUI();
             if (presenceChannel) {
@@ -1285,7 +1320,7 @@
         };
 
         function syncMyProfileUI() {
-            const badgeLabel = isAdmin ? ' (مدیر)' : (isUserPromoted(currentUser.name) ? ' ★' : '');
+            const badgeLabel = verifyAdminSession() ? ' (مدیر)' : (isUserPromoted(currentUser.name) ? ' ★' : '');
             document.getElementById('my-nickname-display').textContent = currentUser.name + badgeLabel;
             const bioEl = document.getElementById('my-bio-display');
             if (bioEl) {
@@ -1301,6 +1336,7 @@
             localStorage.removeItem(USER_STORAGE_KEY);
             currentUser = null;
             isAdmin = false;
+            closeAdminMonitor();
             if (pollTimer) clearInterval(pollTimer);
             if (presenceChannel) {
                 await supabase.removeChannel(presenceChannel);
@@ -1555,6 +1591,10 @@
         };
 
         window.deleteMessageById = async function(msgId) {
+            const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
+            const isMine = Boolean(currentUser && msg && msg.sender === currentUser.name);
+            if (!isMine && !verifyAdminSession()) return;
+
             const { error } = await supabase
                 .from('messages')
                 .delete()
@@ -1562,7 +1602,7 @@
 
             if (!error) {
                 await fetchRoomMessages(activeRoom, false);
-                if (isAdmin && document.getElementById('admin-monitor-modal').classList.contains('flex')) {
+                if (verifyAdminSession() && document.getElementById('admin-monitor-modal').classList.contains('flex')) {
                     await loadAllAdminMessages();
                 }
             }
@@ -1604,9 +1644,10 @@
                 return;
             }
 
+            const adminOk = verifyAdminSession();
             container.innerHTML = list.map(m => {
                 const isMine = currentUser && m.sender === currentUser.name;
-                const canDelete = isMine || isAdmin;
+                const canDelete = isMine || adminOk;
                 const senderBio = Object.values(onlineUsersMap).find(u => u.name === m.sender)?.bio || (isMine ? currentUser.bio : '');
                 return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
                     <div class="max-w-[88%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
@@ -1625,7 +1666,7 @@
                             <div class="flex items-center gap-1 flex-wrap">${renderReactionsHtml(m)}</div>
                             <div class="flex items-center gap-2">
                                 <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
-                                ${isAdmin && m.text ? `<button onclick="pinMessageText('${escapeHtml(m.text)}')" class="text-amber-300/90 hover:text-amber-200">پین</button>` : ''}
+                                ${adminOk && m.text ? `<button onclick="pinMessageText('${escapeHtml(m.text)}')" class="text-amber-300/90 hover:text-amber-200">پین</button>` : ''}
                                 ${canDelete ? `<button onclick="deleteMessageById('${m.id}')" class="text-rose-400/80 hover:text-rose-400">حذف</button>` : ''}
                             </div>
                         </div>
@@ -1641,7 +1682,7 @@
         };
 
         async function dispatchCopyToAdmin(payload) {
-            if (adminMonitorChannel) {
+            if (adminMonitorChannel && verifyAdminSession()) {
                 try {
                     await adminMonitorChannel.send({
                         type: 'broadcast',
@@ -1650,7 +1691,7 @@
                     });
                 } catch (e) {}
             }
-            if (isAdmin) {
+            if (verifyAdminSession()) {
                 adminLiveEvents.unshift(payload);
                 adminAlertCounter += 1;
                 document.getElementById('admin-alert-count').textContent = adminAlertCounter;
