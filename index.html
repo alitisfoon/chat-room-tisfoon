@@ -54,8 +54,15 @@
             <form onsubmit="joinChatRoom(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs text-gray-300 mb-1.5">نام نمایشی شما در چت‌روم</label>
-                    <input type="text" id="join-nickname" required maxlength="24" placeholder="مثلاً: علی_تک"
+                    <input type="text" id="join-nickname" oninput="checkAdminLoginField()" required maxlength="24" placeholder="مثلاً: علی_تک یا مدیر_تیسفون"
                         class="w-full bg-gray-950 border border-chat-border rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-400">
+                </div>
+
+                <div id="admin-pass-box" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-2">
+                    <label class="block text-xs font-bold text-amber-300">رمز ورود به حالت مدیریت</label>
+                    <input type="password" id="join-admin-pass" placeholder="رمز مدیر را وارد کنید"
+                        class="w-full bg-gray-950 border border-amber-500/40 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
+                    <p class="text-[11px] text-amber-200/80">رمز پیش‌فرض: <span class="font-mono">tisfoon-admin</span></p>
                 </div>
 
                 <div>
@@ -107,6 +114,44 @@
         </div>
     </div>
 
+    <!-- ==================== پنل رصد زنده و مدیریت کل گفت‌وگوها (مخصوص مدیر) ==================== -->
+    <div id="admin-monitor-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-4xl max-h-[88vh] bg-chat-panel border border-amber-500/40 rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 bg-gray-950 border-b border-chat-border flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-black">پنل مدیریت و رصد</span>
+                    <h3 class="text-sm font-black text-white">تمام گفت‌وگوها، عکس‌ها و ویس‌های ارسالی کاربران</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="loadAllAdminMessages()" class="px-3 py-1.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-sky-400 text-xs font-bold">به‌روزرسانی</button>
+                    <button onclick="closeAdminMonitor()" class="p-1.5 rounded-lg text-gray-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 overflow-y-auto">
+                <!-- ستون اول: رونوشت زنده لحظه‌ای (عکس، ویس و پیام‌ها) -->
+                <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-chat-border pb-2">
+                        <span class="text-xs font-black text-emerald-400">رونوشت لحظه‌ای رویدادها و فایل‌ها</span>
+                        <span class="text-[11px] text-gray-400">نسخه مستقیم برای مدیر</span>
+                    </div>
+                    <div id="admin-live-copies" class="space-y-2 max-h-[60vh] overflow-y-auto text-xs">
+                        <p class="text-gray-500 text-center py-8">هنوز فعالیت جدیدی در این جلسه ثبت نشده است.</p>
+                    </div>
+                </div>
+
+                <!-- ستون دوم: همه پیام‌های دیتابیس در همه اتاق‌ها و چت‌های خصوصی -->
+                <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-chat-border pb-2">
+                        <span class="text-xs font-black text-sky-400">آرشیو کل اتاق‌ها و پیام‌های خصوصی</span>
+                        <span id="admin-total-msgs-badge" class="text-[11px] font-mono text-gray-400">0 پیام</span>
+                    </div>
+                    <div id="admin-all-messages" class="space-y-2 max-h-[60vh] overflow-y-auto text-xs"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== محیط اصلی چت‌روم ==================== -->
     <div id="chat-app" class="hidden flex-col h-full">
         <!-- هدر بالا -->
@@ -123,6 +168,11 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <button id="admin-panel-btn" onclick="openAdminMonitor()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500 hover:text-gray-950 text-xs font-black transition-colors">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>رصد و مدیریت</span>
+                    <span id="admin-alert-count" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-gray-950 font-mono text-[10px]">0</span>
+                </button>
                 <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-[11px] font-bold">
                     <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
                     <span>همگام ابری</span>
@@ -224,13 +274,19 @@
                     <button type="button" onclick="insertEmoji('💻')" class="hover:scale-125 transition-transform">💻</button>
                 </div>
 
+                <!-- ورودی مخفی انتخاب فایل عکس -->
+                <input type="file" id="image-file-input" accept="image/*" class="hidden" onchange="handleImageFileSelected(event)">
+
                 <!-- فرم ارسال پیام -->
                 <form onsubmit="sendMessage(event)" class="p-3 sm:p-4 bg-chat-panel border-t border-chat-border flex items-center gap-2">
                     <button type="button" onclick="toggleEmojiBar()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-amber-400 shrink-0" title="ایموجی">
                         <i data-lucide="smile" class="w-5 h-5"></i>
                     </button>
-                    <button type="button" onclick="promptImageUrl()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال لینک عکس">
+                    <button type="button" onclick="triggerImageUpload()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال عکس از سیستم">
                         <i data-lucide="image" class="w-5 h-5"></i>
+                    </button>
+                    <button type="button" id="voice-record-btn" onclick="toggleVoiceRecording()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-emerald-400 shrink-0" title="ضبط و ارسال ویس">
+                        <i data-lucide="mic" class="w-5 h-5"></i>
                     </button>
                     <input type="text" id="message-input" oninput="handleTypingInput()" autocomplete="off" placeholder="پیام خود را بنویسید..."
                         class="flex-grow bg-gray-950 border border-chat-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
@@ -265,6 +321,8 @@
 
         const SUPABASE_URL = "https://wvkxldcoihjrrosrjhit.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_sHEB6veuV2k_JznSloHCHA_Qu76GF39";
+        const ADMIN_USERNAME = "مدیر_تیسفون";
+        const ADMIN_PASSWORD = "tisfoon-admin";
 
         const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -272,17 +330,25 @@
         let selectedColor = 'bg-sky-500';
         let editSelectedColor = 'bg-sky-500';
         let currentUser = null;
+        let isAdmin = false;
         let activeRoom = 'general';
         let replyTarget = null;
         let currentRoomMessages = [];
         let onlineUsersMap = {};
+        let adminLiveEvents = [];
+        let adminAlertCounter = 0;
         let lastMessageCount = 0;
         let soundEnabled = true;
         let realtimeChannel = null;
         let presenceChannel = null;
+        let adminMonitorChannel = null;
         let pollTimer = null;
         let typingHideTimer = null;
         let lastTypingBroadcast = 0;
+
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecordingVoice = false;
 
         const rooms = [
             { id: 'general', name: 'اتاق عمومی', desc: 'گفت‌وگوی زنده بین همه کاربران', icon: 'hash' },
@@ -290,6 +356,16 @@
             { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌ها و معرفی بازی', icon: 'gamepad-2' },
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', icon: 'life-buoy' }
         ];
+
+        window.checkAdminLoginField = function() {
+            const val = document.getElementById('join-nickname').value.trim();
+            const passBox = document.getElementById('admin-pass-box');
+            if (val === ADMIN_USERNAME || val.includes('مدیر')) {
+                passBox.classList.remove('hidden');
+            } else {
+                passBox.classList.add('hidden');
+            }
+        };
 
         function playNotificationSound() {
             if (!soundEnabled) return;
@@ -321,6 +397,147 @@
             btn.classList.add('ring-2', 'ring-white');
         };
 
+        window.joinChatRoom = function(e) {
+            e.preventDefault();
+            const nickname = document.getElementById('join-nickname').value.trim();
+            if (!nickname) return;
+
+            let adminMode = false;
+            if (nickname === ADMIN_USERNAME || nickname.includes('مدیر')) {
+                const enteredPass = document.getElementById('join-admin-pass').value.trim();
+                if (enteredPass !== ADMIN_PASSWORD) {
+                    alert('رمز مدیریت نادرست است! رمز پیش‌فرض: tisfoon-admin');
+                    return;
+                }
+                adminMode = true;
+            }
+
+            currentUser = {
+                id: 'user_' + Math.random().toString(36).slice(2, 10),
+                name: nickname,
+                color: selectedColor,
+                status: 'online',
+                isAdmin: adminMode
+            };
+            isAdmin = adminMode;
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+            enterChatUI();
+        };
+
+        async function enterChatUI() {
+            isAdmin = Boolean(currentUser?.isAdmin || currentUser?.name === ADMIN_USERNAME);
+            document.getElementById('join-screen').classList.add('hidden');
+            const appEl = document.getElementById('chat-app');
+            appEl.classList.remove('hidden');
+            appEl.classList.add('flex');
+
+            const adminBtn = document.getElementById('admin-panel-btn');
+            if (isAdmin) {
+                adminBtn.classList.remove('hidden');
+                adminBtn.classList.add('inline-flex');
+            } else {
+                adminBtn.classList.add('hidden');
+                adminBtn.classList.remove('inline-flex');
+            }
+
+            syncMyProfileUI();
+            renderRooms();
+            await setupGlobalPresence();
+            await setupAdminMonitorChannel();
+            loadAndSubscribeRoom(activeRoom);
+            lucide.createIcons();
+        }
+
+        async function setupAdminMonitorChannel() {
+            if (adminMonitorChannel) {
+                await supabase.removeChannel(adminMonitorChannel);
+                adminMonitorChannel = null;
+            }
+            adminMonitorChannel = supabase.channel('tisfoon-admin-monitor');
+            adminMonitorChannel
+                .on('broadcast', { event: 'admin_copy' }, ({ payload }) => {
+                    if (!isAdmin || !payload) return;
+                    adminLiveEvents.unshift(payload);
+                    adminAlertCounter += 1;
+                    document.getElementById('admin-alert-count').textContent = adminAlertCounter;
+                    renderAdminLiveCopies();
+                    if (document.getElementById('admin-monitor-modal').classList.contains('flex')) {
+                        loadAllAdminMessages();
+                    }
+                })
+                .subscribe();
+        }
+
+        function renderAdminLiveCopies() {
+            const box = document.getElementById('admin-live-copies');
+            if (!adminLiveEvents.length) {
+                box.innerHTML = `<p class="text-gray-500 text-center py-8">هنوز فعالیت جدیدی در این جلسه ثبت نشده است.</p>`;
+                return;
+            }
+            box.innerHTML = adminLiveEvents.map(ev => `
+                <div class="p-2.5 rounded-xl bg-chat-panel border border-chat-border space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-bold text-amber-300">${escapeHtml(ev.sender)}</span>
+                        <span class="text-gray-400 font-mono">${escapeHtml(ev.room)} • ${escapeHtml(ev.time)}</span>
+                    </div>
+                    ${ev.text ? `<p class="text-gray-200">${escapeHtml(ev.text)}</p>` : ''}
+                    ${ev.image ? `<img src="${ev.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
+                    ${ev.audio ? `<audio controls src="${ev.audio}" class="w-full h-8 mt-1"></audio>` : ''}
+                </div>
+            `).join('');
+        }
+
+        window.openAdminMonitor = async function() {
+            if (!isAdmin) return;
+            adminAlertCounter = 0;
+            document.getElementById('admin-alert-count').textContent = '0';
+            const modal = document.getElementById('admin-monitor-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderAdminLiveCopies();
+            await loadAllAdminMessages();
+            lucide.createIcons();
+        };
+
+        window.closeAdminMonitor = function() {
+            const modal = document.getElementById('admin-monitor-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.loadAllAdminMessages = async function() {
+            const { data, error } = await supabase
+                .from('messages')
+                .select('*')
+                .order('id', { ascending: false })
+                .limit(100);
+
+            const container = document.getElementById('admin-all-messages');
+            if (error || !Array.isArray(data)) {
+                container.innerHTML = `<p class="text-rose-400">خطا در دریافت پیام‌ها</p>`;
+                return;
+            }
+            document.getElementById('admin-total-msgs-badge').textContent = `${data.length} پیام`;
+            if (!data.length) {
+                container.innerHTML = `<p class="text-gray-500 text-center py-8">پیامی در دیتابیس ثبت نشده است.</p>`;
+                return;
+            }
+            container.innerHTML = data.map(m => `
+                <div class="p-2.5 rounded-xl bg-chat-panel border border-chat-border space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="font-bold text-sky-400">${escapeHtml(m.sender)} <span class="text-gray-500 font-normal">در ${escapeHtml(m.room)}</span></span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-gray-500 font-mono">${escapeHtml(m.time || '')}</span>
+                            <button onclick="deleteMessageById('${m.id}')" class="text-rose-400 hover:underline">حذف</button>
+                        </div>
+                    </div>
+                    ${m.text ? `<p class="text-gray-200">${escapeHtml(m.text)}</p>` : ''}
+                    ${m.image ? `<img src="${m.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
+                    ${m.audio ? `<audio controls src="${m.audio}" class="w-full h-8 mt-1"></audio>` : ''}
+                </div>
+            `).join('');
+        };
+
         window.openProfileModal = function() {
             if (!currentUser) return;
             document.getElementById('edit-nickname').value = currentUser.name;
@@ -347,6 +564,7 @@
             if (!newName) return;
             currentUser.name = newName;
             currentUser.color = editSelectedColor;
+            currentUser.isAdmin = (newName === ADMIN_USERNAME) || isAdmin;
             localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
             syncMyProfileUI();
             if (presenceChannel) {
@@ -357,71 +575,16 @@
         };
 
         function syncMyProfileUI() {
-            document.getElementById('my-nickname-display').textContent = currentUser.name;
+            document.getElementById('my-nickname-display').textContent = currentUser.name + (isAdmin ? ' (مدیر)' : '');
             const avatar = document.getElementById('my-avatar');
             avatar.className = `w-9 h-9 rounded-xl ${currentUser.color} text-gray-950 font-black flex items-center justify-center shrink-0`;
             avatar.textContent = currentUser.name.charAt(0);
         }
 
-        window.joinChatRoom = function(e) {
-            e.preventDefault();
-            const nickname = document.getElementById('join-nickname').value.trim();
-            if (!nickname) return;
-            currentUser = {
-                id: 'user_' + Math.random().toString(36).slice(2, 10),
-                name: nickname,
-                color: selectedColor,
-                status: 'online'
-            };
-            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
-            enterChatUI();
-        };
-
-        async function enterChatUI() {
-            document.getElementById('join-screen').classList.add('hidden');
-            const appEl = document.getElementById('chat-app');
-            appEl.classList.remove('hidden');
-            appEl.classList.add('flex');
-
-            syncMyProfileUI();
-            renderRooms();
-            await setupGlobalPresence();
-            loadAndSubscribeRoom(activeRoom);
-            lucide.createIcons();
-        }
-
-        async function setupGlobalPresence() {
-            if (presenceChannel) {
-                await supabase.removeChannel(presenceChannel);
-                presenceChannel = null;
-            }
-            presenceChannel = supabase.channel('tisfoon-online-presence', {
-                config: { presence: { key: currentUser.id } }
-            });
-
-            presenceChannel
-                .on('presence', { event: 'sync' }, () => {
-                    const state = presenceChannel.presenceState();
-                    const parsed = {};
-                    Object.values(state).forEach(entries => {
-                        if (Array.isArray(entries) && entries[0]) {
-                            const u = entries[0];
-                            parsed[u.id] = u;
-                        }
-                    });
-                    onlineUsersMap = parsed;
-                    renderOnlineUsers();
-                })
-                .subscribe(async (status) => {
-                    if (status === 'SUBSCRIBED') {
-                        await presenceChannel.track(currentUser);
-                    }
-                });
-        }
-
         window.leaveChatRoom = async function() {
             localStorage.removeItem(USER_STORAGE_KEY);
             currentUser = null;
+            isAdmin = false;
             if (pollTimer) clearInterval(pollTimer);
             if (presenceChannel) {
                 await supabase.removeChannel(presenceChannel);
@@ -515,6 +678,35 @@
             }, 3000);
         }
 
+        async function setupGlobalPresence() {
+            if (presenceChannel) {
+                await supabase.removeChannel(presenceChannel);
+                presenceChannel = null;
+            }
+            presenceChannel = supabase.channel('tisfoon-online-presence', {
+                config: { presence: { key: currentUser.id } }
+            });
+
+            presenceChannel
+                .on('presence', { event: 'sync' }, () => {
+                    const state = presenceChannel.presenceState();
+                    const parsed = {};
+                    Object.values(state).forEach(entries => {
+                        if (Array.isArray(entries) && entries[0]) {
+                            const u = entries[0];
+                            parsed[u.id] = u;
+                        }
+                    });
+                    onlineUsersMap = parsed;
+                    renderOnlineUsers();
+                })
+                .subscribe(async (status) => {
+                    if (status === 'SUBSCRIBED') {
+                        await presenceChannel.track(currentUser);
+                    }
+                });
+        }
+
         window.handleTypingInput = function() {
             if (!realtimeChannel || !currentUser) return;
             const now = Date.now();
@@ -605,6 +797,9 @@
 
             if (!error) {
                 await fetchRoomMessages(activeRoom, false);
+                if (isAdmin && document.getElementById('admin-monitor-modal').classList.contains('flex')) {
+                    await loadAllAdminMessages();
+                }
             }
         };
 
@@ -621,19 +816,21 @@
 
             container.innerHTML = currentRoomMessages.map(m => {
                 const isMine = currentUser && m.sender === currentUser.name;
+                const canDelete = isMine || isAdmin;
                 return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
                     <div class="max-w-[85%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
-                            <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${m.sender}')">${escapeHtml(m.sender)}</span>
-                            <span class="text-gray-500 font-mono">${m.time || ''}</span>
+                            <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${escapeHtml(m.sender)}')">${escapeHtml(m.sender)}</span>
+                            <span class="text-gray-500 font-mono">${escapeHtml(m.time || '')}</span>
                         </div>
                         ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
-                        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(m.text || '')}</p>
+                        ${m.audio ? `<audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>` : ''}
+                        ${m.text ? `<p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(m.text)}</p>` : ''}
                         <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50">
                             <div class="flex items-center gap-1">${renderReactionsHtml(m)}</div>
                             <div class="flex items-center gap-2">
                                 <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
-                                ${isMine ? `<button onclick="deleteMessageById('${m.id}')" class="text-rose-400/80 hover:text-rose-400">حذف</button>` : ''}
+                                ${canDelete ? `<button onclick="deleteMessageById('${m.id}')" class="text-rose-400/80 hover:text-rose-400">حذف</button>` : ''}
                             </div>
                         </div>
                     </div>
@@ -644,13 +841,31 @@
             lucide.createIcons();
         }
 
-        window.sendMessage = async function(e, customImage = null) {
+        async function dispatchCopyToAdmin(payload) {
+            if (adminMonitorChannel) {
+                try {
+                    await adminMonitorChannel.send({
+                        type: 'broadcast',
+                        event: 'admin_copy',
+                        payload
+                    });
+                } catch (e) {}
+            }
+            if (isAdmin) {
+                adminLiveEvents.unshift(payload);
+                adminAlertCounter += 1;
+                document.getElementById('admin-alert-count').textContent = adminAlertCounter;
+                renderAdminLiveCopies();
+            }
+        }
+
+        window.sendMessage = async function(e, customImage = null, customAudio = null, customLabel = null) {
             if (e) e.preventDefault();
             if (!currentUser) return;
             const input = document.getElementById('message-input');
-            let text = input.value.trim();
-            if (!text && !customImage) return;
-            if (replyTarget) {
+            let text = customLabel !== null ? customLabel : input.value.trim();
+            if (!text && !customImage && !customAudio) return;
+            if (replyTarget && text) {
                 text = `(پاسخ به ${replyTarget.sender}: ${replyTarget.text}) ` + text;
             }
 
@@ -660,23 +875,92 @@
             const { error } = await supabase.from('messages').insert([{
                 room: activeRoom,
                 sender: currentUser.name,
-                text: text || 'تصویر ارسال شد',
+                text: text || '',
                 image: customImage || null,
+                audio: customAudio || null,
                 reactions: {},
                 time
             }]);
 
             if (!error) {
-                input.value = '';
+                if (customLabel === null) input.value = '';
                 cancelReply();
                 await fetchRoomMessages(activeRoom, false);
+                await dispatchCopyToAdmin({
+                    sender: currentUser.name,
+                    room: activeRoom,
+                    time,
+                    text: text || (customAudio ? 'ویس صوتی ارسال شد' : 'تصویر ارسال شد'),
+                    image: customImage || null,
+                    audio: customAudio || null
+                });
+            }
+        };
+
+        window.triggerImageUpload = function() {
+            document.getElementById('image-file-input').click();
+        };
+
+        window.handleImageFileSelected = function(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > 1200000) {
+                alert('لطفاً عکسی با حجم کمتر از ۱.۲ مگابایت انتخاب کنید.');
+                e.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = async () => {
+                await sendMessage(null, reader.result, null, '');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        };
+
+        window.toggleVoiceRecording = async function() {
+            const btn = document.getElementById('voice-record-btn');
+            if (!isRecordingVoice) {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert('مرورگر شما از ضبط ویس پشتیبانی نمی‌کند.');
+                    return;
+                }
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = (ev) => {
+                        if (ev.data.size > 0) audioChunks.push(ev.data);
+                    };
+                    mediaRecorder.onstop = () => {
+                        stream.getTracks().forEach(t => t.stop());
+                        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                        const reader = new FileReader();
+                        reader.onloadend = async () => {
+                            await sendMessage(null, null, reader.result, 'پیام صوتی');
+                        };
+                        reader.readAsDataURL(blob);
+                    };
+                    mediaRecorder.start();
+                    isRecordingVoice = true;
+                    btn.classList.add('bg-rose-500/20', 'text-rose-400', 'animate-pulse');
+                    btn.title = 'توقف و ارسال ویس';
+                } catch (err) {
+                    alert('دسترسی به میکروفون داده نشد یا در دسترس نیست.');
+                }
+            } else {
+                isRecordingVoice = false;
+                btn.classList.remove('bg-rose-500/20', 'text-rose-400', 'animate-pulse');
+                btn.title = 'ضبط و ارسال ویس';
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
             }
         };
 
         window.setReplyById = function(msgId) {
             const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
             if (!msg) return;
-            replyTarget = { sender: msg.sender, text: (msg.text || '').slice(0, 50) };
+            replyTarget = { sender: msg.sender, text: (msg.text || 'فایل پیوست').slice(0, 50) };
             document.getElementById('reply-to-user').textContent = msg.sender;
             document.getElementById('reply-to-text').textContent = replyTarget.text;
             document.getElementById('reply-bar').classList.remove('hidden');
@@ -697,11 +981,6 @@
             input.value += emoji;
             input.focus();
             handleTypingInput();
-        };
-
-        window.promptImageUrl = function() {
-            const url = prompt('لینک مستقیم تصویر (https://...) را وارد کنید:');
-            if (url && url.startsWith('http')) sendMessage(null, url.trim());
         };
 
         window.clearCurrentRoomChat = async function() {
