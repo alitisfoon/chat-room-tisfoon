@@ -113,13 +113,13 @@
         </div>
     </div>
 
-    <!-- ==================== پنل رصد زنده و مدیریت کل گفت‌وگوها (مخصوص مدیر) ==================== -->
+    <!-- ==================== پنل رصد زنده، بلاک و ارتقای کاربران (مخصوص مدیر) ==================== -->
     <div id="admin-monitor-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
-        <div class="w-full max-w-4xl max-h-[88vh] bg-chat-panel border border-amber-500/40 rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+        <div class="w-full max-w-5xl max-h-[90vh] bg-chat-panel border border-amber-500/40 rounded-2xl flex flex-col overflow-hidden shadow-2xl">
             <div class="px-5 py-3.5 bg-gray-950 border-b border-chat-border flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-xs font-black">پنل مدیریت و رصد</span>
-                    <h3 class="text-sm font-black text-white">تمام گفت‌وگوها، عکس‌ها و ویس‌های ارسالی کاربران</h3>
+                    <h3 class="text-sm font-black text-white">رصد لحظه‌ای، آرشیو پیام‌ها، بلاک و ارتقای کاربران فعال</h3>
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="loadAllAdminMessages()" class="px-3 py-1.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-sky-400 text-xs font-bold">به‌روزرسانی</button>
@@ -127,25 +127,47 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 overflow-y-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 overflow-y-auto">
                 <!-- ستون اول: رونوشت زنده لحظه‌ای (عکس، ویس و پیام‌ها) -->
                 <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between border-b border-chat-border pb-2">
-                        <span class="text-xs font-black text-emerald-400">رونوشت لحظه‌ای رویدادها و فایل‌ها</span>
-                        <span class="text-[11px] text-gray-400">نسخه مستقیم برای مدیر</span>
+                        <span class="text-xs font-black text-emerald-400">رونوشت لحظه‌ای رویدادها</span>
+                        <span class="text-[11px] text-gray-400">مستقیم برای مدیر</span>
                     </div>
-                    <div id="admin-live-copies" class="space-y-2 max-h-[60vh] overflow-y-auto text-xs">
+                    <div id="admin-live-copies" class="space-y-2 max-h-[62vh] overflow-y-auto text-xs">
                         <p class="text-gray-500 text-center py-8">هنوز فعالیت جدیدی در این جلسه ثبت نشده است.</p>
                     </div>
                 </div>
 
-                <!-- ستون دوم: همه پیام‌های دیتابیس در همه اتاق‌ها و چت‌های خصوصی -->
+                <!-- ستون دوم: همه پیام‌های دیتابیس -->
                 <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between border-b border-chat-border pb-2">
-                        <span class="text-xs font-black text-sky-400">آرشیو کل اتاق‌ها و پیام‌های خصوصی</span>
+                        <span class="text-xs font-black text-sky-400">آرشیو پیام‌های اتاق‌ها</span>
                         <span id="admin-total-msgs-badge" class="text-[11px] font-mono text-gray-400">0 پیام</span>
                     </div>
-                    <div id="admin-all-messages" class="space-y-2 max-h-[60vh] overflow-y-auto text-xs"></div>
+                    <div id="admin-all-messages" class="space-y-2 max-h-[62vh] overflow-y-auto text-xs"></div>
+                </div>
+
+                <!-- ستون سوم: مدیریت کاربران (بلاک و ارتقای فعال‌ها) -->
+                <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-3">
+                    <div class="border-b border-chat-border pb-2">
+                        <span class="text-xs font-black text-amber-300">ارتقا و محدودسازی کاربران</span>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] text-gray-300">افزودن یا حذف کاربر در لیست بلاک</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="block-user-input" placeholder="نام کاربر..."
+                                class="flex-grow bg-gray-900 border border-chat-border rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none">
+                            <button type="button" onclick="toggleBlockUser()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500 hover:text-white text-[11px] font-bold">اعمال</button>
+                        </div>
+                        <div id="blocked-users-chips" class="flex flex-wrap gap-1 pt-1"></div>
+                    </div>
+
+                    <div class="space-y-1.5 border-t border-chat-border pt-2.5">
+                        <label class="block text-[11px] text-gray-300">کاربران فعال (تعداد پیام و ارتقا به VIP)</label>
+                        <div id="admin-active-users-list" class="space-y-1.5 max-h-[38vh] overflow-y-auto"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -230,13 +252,31 @@
                 </div>
             </aside>
 
-            <!-- ستون وسط: پیام‌ها و کادر ارسال -->
+            <!-- ستون وسط: جست‌وجو، پیام پین‌شده، پیام‌ها و کادر ارسال -->
             <main class="flex-grow flex flex-col bg-[#090D16] min-w-0 relative">
                 <!-- جایگاه تبلیغ ۲: بنر افقی بالای پیام‌ها -->
                 <div class="px-4 pt-3">
                     <div id="ad-slot-top" class="bg-chat-panel/80 border border-dashed border-gray-700 rounded-xl py-1.5 px-2 text-center min-h-[64px] max-h-[96px] flex items-center justify-center overflow-x-auto">
                         <span class="text-[11px] text-gray-500">جایگاه بنر تبلیغاتی افقی (728×90)</span>
                     </div>
+                </div>
+
+                <!-- نوار جست‌وجو در اتاق -->
+                <div class="px-4 pt-2.5">
+                    <div class="relative">
+                        <input type="text" id="room-search-input" oninput="renderMessages()" placeholder="جست‌وجو در پیام‌های این اتاق..."
+                            class="w-full bg-chat-panel border border-chat-border rounded-xl pr-9 pl-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+                    </div>
+                </div>
+
+                <!-- بنر پیام پین‌شده -->
+                <div id="pinned-message-banner" class="hidden mx-4 mt-2 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <span class="font-black text-amber-300 ml-1">📌 پیام پین‌شده:</span>
+                        <span id="pinned-message-text" class="text-gray-200 break-words"></span>
+                    </div>
+                    <button id="unpin-btn" onclick="unpinMessage()" class="hidden text-[11px] text-rose-400 hover:underline shrink-0">برداشتن پین</button>
                 </div>
 
                 <!-- لیست پیام‌ها -->
@@ -247,7 +287,7 @@
                     ↓ جدیدترین پیام‌ها
                 </button>
 
-                <!-- نمایش وضعیت در حال تایپ و ضبط ویس -->
+                <!-- نمایش وضعیت ضبط ویس و تایپ -->
                 <div id="recording-banner" class="hidden px-4 pb-1 text-[11px] text-rose-400 flex items-center gap-2 font-bold">
                     <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
                     <span id="recording-timer-text">در حال ضبط ویس... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)</span>
@@ -336,6 +376,11 @@
         const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const USER_STORAGE_KEY = 'tisfoon_chat_user_v1';
+        const BLOCKED_STORAGE_KEY = 'tisfoon_blocked_users_v1';
+        const PROMOTED_STORAGE_KEY = 'tisfoon_promoted_users_v1';
+        const PINNED_STORAGE_KEY = 'tisfoon_pinned_msgs_v1';
+        const BANNED_WORDS = ['اسپم', 'تبلیغ رایگان', 'فحش', 'کلاهبرداری'];
+
         let selectedColor = 'bg-sky-500';
         let editSelectedColor = 'bg-sky-500';
         let currentUser = null;
@@ -343,6 +388,11 @@
         let activeRoom = 'general';
         let replyTarget = null;
         let currentRoomMessages = [];
+        let userActivityCounts = {};
+        let blockedUsers = JSON.parse(localStorage.getItem(BLOCKED_STORAGE_KEY) || '[]');
+        let promotedUsers = JSON.parse(localStorage.getItem(PROMOTED_STORAGE_KEY) || '[]');
+        let pinnedMessages = JSON.parse(localStorage.getItem(PINNED_STORAGE_KEY) || '{}');
+        let unreadCounts = {};
         let onlineUsersMap = {};
         let adminLiveEvents = [];
         let adminAlertCounter = 0;
@@ -367,6 +417,21 @@
             { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌ها و معرفی بازی', icon: 'gamepad-2' },
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', icon: 'life-buoy' }
         ];
+
+        function isUserPromoted(username) {
+            if (!username) return false;
+            return promotedUsers.includes(username) || Number(userActivityCounts[username] || 0) >= 15;
+        }
+
+        function getUserBadgeHtml(username) {
+            if (username === ADMIN_USERNAME) {
+                return `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">مدیر</span>`;
+            }
+            if (isUserPromoted(username)) {
+                return `<span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-black">فعال برتر ★</span>`;
+            }
+            return '';
+        }
 
         window.checkAdminLoginField = function() {
             const val = document.getElementById('join-nickname').value.trim();
@@ -413,6 +478,11 @@
             const nickname = document.getElementById('join-nickname').value.trim();
             if (!nickname) return;
 
+            if (blockedUsers.includes(nickname)) {
+                alert('این نام کاربری توسط مدیریت محدود شده است.');
+                return;
+            }
+
             let adminMode = false;
             if (nickname === ADMIN_USERNAME || nickname.includes('مدیر')) {
                 const enteredPass = document.getElementById('join-admin-pass').value.trim();
@@ -453,6 +523,7 @@
 
             syncMyProfileUI();
             renderRooms();
+            renderPinnedBanner();
             await setupGlobalPresence();
             await setupAdminMonitorChannel();
             loadAndSubscribeRoom(activeRoom);
@@ -498,6 +569,83 @@
             `).join('');
         }
 
+        function renderBlockedChips() {
+            const wrap = document.getElementById('blocked-users-chips');
+            if (!blockedUsers.length) {
+                wrap.innerHTML = `<span class="text-[11px] text-gray-500">هیچ کاربری بلاک نشده است.</span>`;
+                return;
+            }
+            wrap.innerHTML = blockedUsers.map(name => `
+                <span onclick="unblockSpecificUser('${escapeHtml(name)}')" class="cursor-pointer px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 text-[11px]">
+                    ${escapeHtml(name)} ×
+                </span>
+            `).join('');
+        }
+
+        window.toggleBlockUser = function() {
+            const input = document.getElementById('block-user-input');
+            const name = input.value.trim();
+            if (!name || name === ADMIN_USERNAME) return;
+            if (blockedUsers.includes(name)) {
+                blockedUsers = blockedUsers.filter(u => u !== name);
+            } else {
+                blockedUsers.push(name);
+            }
+            localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(blockedUsers));
+            input.value = '';
+            renderBlockedChips();
+        };
+
+        window.unblockSpecificUser = function(name) {
+            blockedUsers = blockedUsers.filter(u => u !== name);
+            localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(blockedUsers));
+            renderBlockedChips();
+        };
+
+        window.togglePromoteUser = function(username) {
+            if (!username) return;
+            if (promotedUsers.includes(username)) {
+                promotedUsers = promotedUsers.filter(u => u !== username);
+            } else {
+                promotedUsers.push(username);
+            }
+            localStorage.setItem(PROMOTED_STORAGE_KEY, JSON.stringify(promotedUsers));
+            renderAdminActiveUsers();
+            renderOnlineUsers();
+            renderMessages();
+        };
+
+        function renderAdminActiveUsers() {
+            const box = document.getElementById('admin-active-users-list');
+            const names = Array.from(new Set([
+                ...Object.keys(userActivityCounts),
+                ...promotedUsers,
+                ...Object.values(onlineUsersMap).map(u => u.name)
+            ].filter(Boolean)));
+
+            if (!names.length) {
+                box.innerHTML = `<p class="text-gray-500 text-xs">فعالیتی ثبت نشده است.</p>`;
+                return;
+            }
+
+            box.innerHTML = names.map(name => {
+                const count = Number(userActivityCounts[name] || 0);
+                const vip = isUserPromoted(name);
+                return `
+                    <div class="flex items-center justify-between p-2 rounded-lg bg-chat-panel border border-chat-border text-[11px]">
+                        <div class="min-w-0">
+                            <p class="font-bold text-white truncate">${escapeHtml(name)}</p>
+                            <p class="text-gray-400 font-mono">${count} پیام</p>
+                        </div>
+                        <button type="button" onclick="togglePromoteUser('${escapeHtml(name)}')"
+                            class="px-2 py-1 rounded-md font-bold ${vip ? 'bg-purple-500 text-white' : 'bg-gray-800 text-purple-300 hover:bg-purple-500/20'}">
+                            ${vip ? 'فعال برتر ★' : 'ارتقا'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
         window.openAdminMonitor = async function() {
             if (!isAdmin) return;
             adminAlertCounter = 0;
@@ -506,6 +654,8 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             renderAdminLiveCopies();
+            renderBlockedChips();
+            renderAdminActiveUsers();
             await loadAllAdminMessages();
             lucide.createIcons();
         };
@@ -521,13 +671,22 @@
                 .from('messages')
                 .select('*')
                 .order('id', { ascending: false })
-                .limit(100);
+                .limit(120);
 
             const container = document.getElementById('admin-all-messages');
             if (error || !Array.isArray(data)) {
                 container.innerHTML = `<p class="text-rose-400">خطا در دریافت پیام‌ها</p>`;
                 return;
             }
+
+            const counts = {};
+            data.forEach(item => {
+                if (item.sender) counts[item.sender] = (counts[item.sender] || 0) + 1;
+            });
+            userActivityCounts = counts;
+            renderAdminActiveUsers();
+            renderOnlineUsers();
+
             document.getElementById('admin-total-msgs-badge').textContent = `${data.length} پیام`;
             if (!data.length) {
                 container.innerHTML = `<p class="text-gray-500 text-center py-8">پیامی در دیتابیس ثبت نشده است.</p>`;
@@ -548,6 +707,35 @@
                 </div>
             `).join('');
         };
+
+        window.pinMessageText = function(text) {
+            if (!isAdmin || !text) return;
+            pinnedMessages[activeRoom] = text;
+            localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedMessages));
+            renderPinnedBanner();
+        };
+
+        window.unpinMessage = function() {
+            if (!isAdmin) return;
+            delete pinnedMessages[activeRoom];
+            localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedMessages));
+            renderPinnedBanner();
+        };
+
+        function renderPinnedBanner() {
+            const banner = document.getElementById('pinned-message-banner');
+            const textEl = document.getElementById('pinned-message-text');
+            const unpinBtn = document.getElementById('unpin-btn');
+            const pinned = pinnedMessages[activeRoom];
+            if (pinned) {
+                textEl.textContent = pinned;
+                banner.classList.remove('hidden');
+                if (isAdmin) unpinBtn.classList.remove('hidden');
+                else unpinBtn.classList.add('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
 
         window.openProfileModal = function() {
             if (!currentUser) return;
@@ -573,6 +761,10 @@
             if (!currentUser) return;
             const newName = document.getElementById('edit-nickname').value.trim();
             if (!newName) return;
+            if (blockedUsers.includes(newName)) {
+                alert('این نام در لیست کاربران محدودشده است.');
+                return;
+            }
             currentUser.name = newName;
             currentUser.color = editSelectedColor;
             currentUser.isAdmin = (newName === ADMIN_USERNAME) || isAdmin;
@@ -586,7 +778,8 @@
         };
 
         function syncMyProfileUI() {
-            document.getElementById('my-nickname-display').textContent = currentUser.name + (isAdmin ? ' (مدیر)' : '');
+            const badgeLabel = isAdmin ? ' (مدیر)' : (isUserPromoted(currentUser.name) ? ' ★' : '');
+            document.getElementById('my-nickname-display').textContent = currentUser.name + badgeLabel;
             const avatar = document.getElementById('my-avatar');
             avatar.className = `w-9 h-9 rounded-xl ${currentUser.color} text-gray-950 font-black flex items-center justify-center shrink-0`;
             avatar.textContent = currentUser.name.charAt(0);
@@ -610,9 +803,11 @@
             const list = document.getElementById('rooms-list');
             list.innerHTML = rooms.map(r => {
                 const isActive = activeRoom === r.id;
+                const unread = Number(unreadCounts[r.id] || 0);
                 return `<button onclick="switchRoom('${r.id}', '${r.name}', '${r.desc}')"
                     class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${isActive ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'text-gray-300 hover:bg-gray-900'}">
                     <span class="flex items-center gap-2"><i data-lucide="${r.icon}" class="w-4 h-4"></i><span>${r.name}</span></span>
+                    ${unread > 0 && !isActive ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-gray-950 font-mono text-[10px]">${unread}</span>` : ''}
                 </button>`;
             }).join('');
             lucide.createIcons();
@@ -625,12 +820,15 @@
 
         window.switchRoom = function(roomId, title, desc) {
             activeRoom = roomId;
+            unreadCounts[roomId] = 0;
             lastMessageCount = 0;
             document.getElementById('current-room-title').textContent = title.startsWith('@') ? title : `# ${title}`;
             document.getElementById('current-room-desc').textContent = desc;
             document.getElementById('typing-indicator').classList.add('hidden');
+            document.getElementById('room-search-input').value = '';
             cancelReply();
             renderRooms();
+            renderPinnedBanner();
             loadAndSubscribeRoom(roomId);
         };
 
@@ -648,10 +846,16 @@
                 const latestMsg = ordered[ordered.length - 1];
                 if (hasNewIncoming && latestMsg && currentUser && latestMsg.sender !== currentUser.name) {
                     playNotificationSound();
+                    if (roomId !== activeRoom) {
+                        unreadCounts[roomId] = Number(unreadCounts[roomId] || 0) + 1;
+                        renderRooms();
+                    }
                 }
                 lastMessageCount = ordered.length;
-                currentRoomMessages = ordered;
-                renderMessages();
+                if (roomId === activeRoom) {
+                    currentRoomMessages = ordered;
+                    renderMessages();
+                }
             }
         }
 
@@ -744,14 +948,17 @@
                 const dotColor = u.status === 'busy' ? 'bg-amber-400' : (u.status === 'away' ? 'bg-gray-400' : 'bg-emerald-400');
                 return `<div ${isMe ? '' : `onclick="openPrivateChat('${escapeHtml(u.name)}')"`}
                     class="flex items-center justify-between p-2 rounded-xl ${isMe ? 'bg-gray-900/60' : 'hover:bg-gray-900 cursor-pointer'} transition-colors">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="relative">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="relative shrink-0">
                             <div class="w-8 h-8 rounded-xl ${u.color || 'bg-sky-500'} text-gray-950 font-black text-xs flex items-center justify-center">${(u.name || '?').charAt(0)}</div>
                             <span class="w-2.5 h-2.5 rounded-full ${dotColor} ring-2 ring-chat-panel absolute -bottom-0.5 -right-0.5"></span>
                         </div>
-                        <span class="text-xs font-medium text-gray-200 truncate">${escapeHtml(u.name)} ${isMe ? '(شما)' : ''}</span>
+                        <div class="min-w-0 flex items-center gap-1 flex-wrap">
+                            <span class="text-xs font-medium text-gray-200 truncate">${escapeHtml(u.name)} ${isMe ? '(شما)' : ''}</span>
+                            ${getUserBadgeHtml(u.name)}
+                        </div>
                     </div>
-                    ${isMe ? '' : '<i data-lucide="message-square" class="w-3.5 h-3.5 text-gray-500"></i>'}
+                    ${isMe ? '' : '<i data-lucide="message-square" class="w-3.5 h-3.5 text-gray-500 shrink-0"></i>'}
                 </div>`;
             }).join('');
             lucide.createIcons();
@@ -833,24 +1040,35 @@
             document.getElementById('scroll-bottom-btn').classList.add('hidden');
         };
 
-        function renderMessages() {
+        window.renderMessages = function() {
             const container = document.getElementById('messages-container');
-            if (!currentRoomMessages.length) {
+            const query = (document.getElementById('room-search-input')?.value || '').trim().toLowerCase();
+            const list = query
+                ? currentRoomMessages.filter(m =>
+                    String(m.text || '').toLowerCase().includes(query) ||
+                    String(m.sender || '').toLowerCase().includes(query)
+                )
+                : currentRoomMessages;
+
+            if (!list.length) {
                 container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-gray-500 text-xs gap-2">
                     <i data-lucide="message-circle" class="w-8 h-8 opacity-40"></i>
-                    <p>هنوز پیامی در این اتاق ارسال نشده است. اولین پیام را بفرستید!</p>
+                    <p>${query ? 'پیامی با این عبارت پیدا نشد.' : 'هنوز پیامی در این اتاق ارسال نشده است. اولین پیام را بفرستید!'}</p>
                 </div>`;
                 lucide.createIcons();
                 return;
             }
 
-            container.innerHTML = currentRoomMessages.map(m => {
+            container.innerHTML = list.map(m => {
                 const isMine = currentUser && m.sender === currentUser.name;
                 const canDelete = isMine || isAdmin;
                 return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
                     <div class="max-w-[85%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
-                            <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${escapeHtml(m.sender)}')">${escapeHtml(m.sender)}</span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${escapeHtml(m.sender)}')">${escapeHtml(m.sender)}</span>
+                                ${getUserBadgeHtml(m.sender)}
+                            </div>
                             <span class="text-gray-500 font-mono">${escapeHtml(m.time || '')}</span>
                         </div>
                         ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
@@ -860,6 +1078,7 @@
                             <div class="flex items-center gap-1">${renderReactionsHtml(m)}</div>
                             <div class="flex items-center gap-2">
                                 <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
+                                ${isAdmin && m.text ? `<button onclick="pinMessageText('${escapeHtml(m.text)}')" class="text-amber-300/90 hover:text-amber-200">پین</button>` : ''}
                                 ${canDelete ? `<button onclick="deleteMessageById('${m.id}')" class="text-rose-400/80 hover:text-rose-400">حذف</button>` : ''}
                             </div>
                         </div>
@@ -867,10 +1086,12 @@
                 </div>`;
             }).join('');
 
-            container.scrollTop = container.scrollHeight;
-            document.getElementById('scroll-bottom-btn').classList.add('hidden');
+            if (!query) {
+                container.scrollTop = container.scrollHeight;
+                document.getElementById('scroll-bottom-btn').classList.add('hidden');
+            }
             lucide.createIcons();
-        }
+        };
 
         async function dispatchCopyToAdmin(payload) {
             if (adminMonitorChannel) {
@@ -890,12 +1111,29 @@
             }
         }
 
+        function containsBannedContent(text) {
+            const lower = String(text || '').toLowerCase();
+            return BANNED_WORDS.some(word => lower.includes(word.toLowerCase()));
+        }
+
         window.sendMessage = async function(e, customImage = null, customAudio = null, customLabel = null) {
             if (e) e.preventDefault();
             if (!currentUser) return;
+
+            if (blockedUsers.includes(currentUser.name)) {
+                alert('حساب شما توسط مدیریت محدود شده است و امکان ارسال پیام ندارید.');
+                return;
+            }
+
             const input = document.getElementById('message-input');
             let text = customLabel !== null ? customLabel : input.value.trim();
             if (!text && !customImage && !customAudio) return;
+
+            if (containsBannedContent(text)) {
+                alert('ارسال این پیام به دلیل وجود کلمات فیلترشده یا اسپم مجاز نیست.');
+                return;
+            }
+
             if (replyTarget && text) {
                 text = `(پاسخ به ${replyTarget.sender}: ${replyTarget.text}) ` + text;
             }
@@ -916,6 +1154,8 @@
             if (!error) {
                 if (customLabel === null) input.value = '';
                 cancelReply();
+                userActivityCounts[currentUser.name] = Number(userActivityCounts[currentUser.name] || 0) + 1;
+                syncMyProfileUI();
                 await fetchRoomMessages(activeRoom, false);
                 await dispatchCopyToAdmin({
                     sender: currentUser.name,
