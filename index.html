@@ -62,7 +62,6 @@
                     <label class="block text-xs font-bold text-amber-300">رمز ورود به حالت مدیریت</label>
                     <input type="password" id="join-admin-pass" placeholder="رمز مدیر را وارد کنید"
                         class="w-full bg-gray-950 border border-amber-500/40 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
-                    <p class="text-[11px] text-amber-200/80">رمز پیش‌فرض: <span class="font-mono">tisfoon-admin</span></p>
                 </div>
 
                 <div>
@@ -171,7 +170,7 @@
                 <button id="admin-panel-btn" onclick="openAdminMonitor()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500 hover:text-gray-950 text-xs font-black transition-colors">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
                     <span>رصد و مدیریت</span>
-                    <span id="admin-alert-count" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-gray-950 font-mono text-[10px]">0</span>
+                    <span id="admin-alert-count" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-gray-950 font-mono text-[10px]">0</span>
                 </button>
                 <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-[11px] font-bold">
                     <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
@@ -322,7 +321,7 @@
         const SUPABASE_URL = "https://wvkxldcoihjrrosrjhit.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_sHEB6veuV2k_JznSloHCHA_Qu76GF39";
         const ADMIN_USERNAME = "مدیر_تیسفون";
-        const ADMIN_PASSWORD = "tisfoon-admin";
+        const ADMIN_PASSWORD = "Tsf@Admin2026!";
 
         const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -406,7 +405,7 @@
             if (nickname === ADMIN_USERNAME || nickname.includes('مدیر')) {
                 const enteredPass = document.getElementById('join-admin-pass').value.trim();
                 if (enteredPass !== ADMIN_PASSWORD) {
-                    alert('رمز مدیریت نادرست است! رمز پیش‌فرض: tisfoon-admin');
+                    alert('رمز مدیریت نادرست است!');
                     return;
                 }
                 adminMode = true;
