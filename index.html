@@ -77,6 +77,36 @@
         </div>
     </section>
 
+    <!-- ==================== پنجره ویرایش سریع پروفایل ==================== -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-chat-border pb-3">
+                <h3 class="text-sm font-black text-white">ویرایش پروفایل کاربری</h3>
+                <button onclick="closeProfileModal()" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="saveProfileChanges(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-gray-300 mb-1.5">نام نمایشی جدید</label>
+                    <input type="text" id="edit-nickname" required maxlength="24"
+                        class="w-full bg-gray-950 border border-chat-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-300 mb-1.5">رنگ آواتار</label>
+                    <div class="flex items-center gap-2.5" id="edit-color-picker">
+                        <button type="button" onclick="selectEditColor('bg-sky-500', this)" class="edit-color-opt w-7 h-7 rounded-full bg-sky-500"></button>
+                        <button type="button" onclick="selectEditColor('bg-emerald-500', this)" class="edit-color-opt w-7 h-7 rounded-full bg-emerald-500"></button>
+                        <button type="button" onclick="selectEditColor('bg-purple-500', this)" class="edit-color-opt w-7 h-7 rounded-full bg-purple-500"></button>
+                        <button type="button" onclick="selectEditColor('bg-amber-500', this)" class="edit-color-opt w-7 h-7 rounded-full bg-amber-500"></button>
+                        <button type="button" onclick="selectEditColor('bg-rose-500', this)" class="edit-color-opt w-7 h-7 rounded-full bg-rose-500"></button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-gray-950 font-black text-xs transition-colors">
+                    ذخیره تغییرات
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== محیط اصلی چت‌روم ==================== -->
     <div id="chat-app" class="hidden flex-col h-full">
         <!-- هدر بالا -->
@@ -97,6 +127,9 @@
                     <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
                     <span>همگام ابری</span>
                 </span>
+                <button onclick="copyRoomLink()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-emerald-400 hover:bg-gray-800" title="کپی لینک دعوت چت‌روم">
+                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                </button>
                 <button onclick="refreshMessagesNow()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-sky-400 hover:bg-gray-800" title="به‌روزرسانی پیام‌ها">
                     <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 </button>
@@ -123,10 +156,9 @@
                         <div class="space-y-1" id="rooms-list"></div>
                     </div>
 
-                    <!-- جایگاه بنر تبلیغاتی در ستون اتاق‌ها -->
-                    <div class="bg-gray-950/90 border border-dashed border-gray-700 rounded-xl p-3 text-center min-h-[140px] flex flex-col items-center justify-center">
-                        <!-- کد بنر تبلیغاتی (مثلاً Adsterra یا Bitmedia) را اینجا بگذارید -->
-                        <span class="text-[11px] text-gray-500">جایگاه بنر تبلیغاتی</span>
+                    <!-- جایگاه تبلیغ ۱: بنر مربعی ستون راست (250x250) -->
+                    <div id="ad-slot-right" class="bg-gray-950/90 border border-dashed border-gray-700 rounded-xl p-2 text-center min-h-[250px] flex flex-col items-center justify-center overflow-hidden">
+                        <span class="text-[11px] text-gray-500">جایگاه بنر مربعی (250×250)</span>
                     </div>
                 </div>
 
@@ -143,16 +175,18 @@
                             </select>
                         </div>
                     </div>
+                    <button onclick="openProfileModal()" class="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white shrink-0" title="ویرایش پروفایل">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                    </button>
                 </div>
             </aside>
 
             <!-- ستون وسط: پیام‌ها و کادر ارسال -->
             <main class="flex-grow flex flex-col bg-[#090D16] min-w-0">
-                <!-- نوار تبلیغ افقی بالای پیام‌ها -->
+                <!-- جایگاه تبلیغ ۲: بنر افقی بالای پیام‌ها -->
                 <div class="px-4 pt-3">
-                    <div class="bg-chat-panel/80 border border-dashed border-gray-700 rounded-xl py-2 px-3 text-center text-[11px] text-gray-500">
-                        <!-- جایگاه بنر افقی چت‌روم -->
-                        جایگاه بنر تبلیغاتی افقی (728×90)
+                    <div id="ad-slot-top" class="bg-chat-panel/80 border border-dashed border-gray-700 rounded-xl py-1.5 px-2 text-center min-h-[64px] max-h-[96px] flex items-center justify-center overflow-x-auto">
+                        <span class="text-[11px] text-gray-500">جایگاه بنر تبلیغاتی افقی (728×90)</span>
                     </div>
                 </div>
 
@@ -207,15 +241,19 @@
                 </form>
             </main>
 
-            <!-- ستون چپ: لیست کاربران آنلاین و چت خصوصی -->
+            <!-- ستون چپ: لیست کاربران آنلاین واقعی و تبلیغ دوم -->
             <aside class="hidden md:flex w-64 bg-chat-panel border-r border-chat-border flex-col">
-                <div class="p-3.5 border-b border-chat-border flex items-center justify-between">
+                <div class="p-3.5 border-b border-chat-border flex items-center justify-between shrink-0">
                     <span class="text-xs font-black text-white">کاربران آنلاین</span>
-                    <span id="online-count-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">5</span>
+                    <span id="online-count-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">1</span>
                 </div>
                 <div id="online-users-list" class="p-2.5 space-y-1.5 overflow-y-auto flex-grow"></div>
-                <div class="p-3 border-t border-chat-border text-[11px] text-gray-400 text-center">
-                    برای چت خصوصی روی نام کاربر کلیک کنید
+
+                <!-- جایگاه تبلیغ ۳: بنر مربعی ستون چپ -->
+                <div class="p-2.5 border-t border-chat-border shrink-0">
+                    <div id="ad-slot-left" class="bg-gray-950/90 border border-dashed border-gray-700 rounded-xl p-2 text-center min-h-[220px] flex flex-col items-center justify-center overflow-hidden">
+                        <span class="text-[11px] text-gray-500">جایگاه بنر تبلیغاتی (250×250)</span>
+                    </div>
                 </div>
             </aside>
 
@@ -232,13 +270,16 @@
 
         const USER_STORAGE_KEY = 'tisfoon_chat_user_v1';
         let selectedColor = 'bg-sky-500';
+        let editSelectedColor = 'bg-sky-500';
         let currentUser = null;
         let activeRoom = 'general';
         let replyTarget = null;
         let currentRoomMessages = [];
+        let onlineUsersMap = {};
         let lastMessageCount = 0;
         let soundEnabled = true;
         let realtimeChannel = null;
+        let presenceChannel = null;
         let pollTimer = null;
         let typingHideTimer = null;
         let lastTypingBroadcast = 0;
@@ -248,13 +289,6 @@
             { id: 'tech', name: 'فناوری و موبایل', desc: 'بحث درباره گوشی، سخت‌افزار و هوش مصنوعی', icon: 'cpu' },
             { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌ها و معرفی بازی', icon: 'gamepad-2' },
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', icon: 'life-buoy' }
-        ];
-
-        const sampleOnlineUsers = [
-            { id: 'u1', name: 'سارا_تک', color: 'bg-purple-500', status: 'online' },
-            { id: 'u2', name: 'امیر_گیمر', color: 'bg-emerald-500', status: 'online' },
-            { id: 'u3', name: 'نیما_پرو', color: 'bg-amber-500', status: 'busy' },
-            { id: 'u4', name: 'مدیر_تیسفون', color: 'bg-rose-500', status: 'online' }
         ];
 
         function playNotificationSound() {
@@ -281,36 +315,118 @@
             btn.classList.add('ring-2', 'ring-white');
         };
 
+        window.selectEditColor = function(colorClass, btn) {
+            editSelectedColor = colorClass;
+            document.querySelectorAll('.edit-color-opt').forEach(el => el.classList.remove('ring-2', 'ring-white'));
+            btn.classList.add('ring-2', 'ring-white');
+        };
+
+        window.openProfileModal = function() {
+            if (!currentUser) return;
+            document.getElementById('edit-nickname').value = currentUser.name;
+            editSelectedColor = currentUser.color || 'bg-sky-500';
+            document.querySelectorAll('.edit-color-opt').forEach(el => {
+                el.classList.toggle('ring-2', el.classList.contains(editSelectedColor));
+                el.classList.toggle('ring-white', el.classList.contains(editSelectedColor));
+            });
+            const modal = document.getElementById('profile-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeProfileModal = function() {
+            const modal = document.getElementById('profile-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveProfileChanges = async function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const newName = document.getElementById('edit-nickname').value.trim();
+            if (!newName) return;
+            currentUser.name = newName;
+            currentUser.color = editSelectedColor;
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+            syncMyProfileUI();
+            if (presenceChannel) {
+                await presenceChannel.track(currentUser);
+            }
+            closeProfileModal();
+            renderMessages();
+        };
+
+        function syncMyProfileUI() {
+            document.getElementById('my-nickname-display').textContent = currentUser.name;
+            const avatar = document.getElementById('my-avatar');
+            avatar.className = `w-9 h-9 rounded-xl ${currentUser.color} text-gray-950 font-black flex items-center justify-center shrink-0`;
+            avatar.textContent = currentUser.name.charAt(0);
+        }
+
         window.joinChatRoom = function(e) {
             e.preventDefault();
             const nickname = document.getElementById('join-nickname').value.trim();
             if (!nickname) return;
-            currentUser = { id: 'me_' + Date.now(), name: nickname, color: selectedColor, status: 'online' };
+            currentUser = {
+                id: 'user_' + Math.random().toString(36).slice(2, 10),
+                name: nickname,
+                color: selectedColor,
+                status: 'online'
+            };
             localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
             enterChatUI();
         };
 
-        function enterChatUI() {
+        async function enterChatUI() {
             document.getElementById('join-screen').classList.add('hidden');
             const appEl = document.getElementById('chat-app');
             appEl.classList.remove('hidden');
             appEl.classList.add('flex');
 
-            document.getElementById('my-nickname-display').textContent = currentUser.name;
-            const avatar = document.getElementById('my-avatar');
-            avatar.className = `w-9 h-9 rounded-xl ${currentUser.color} text-gray-950 font-black flex items-center justify-center shrink-0`;
-            avatar.textContent = currentUser.name.charAt(0);
-
+            syncMyProfileUI();
             renderRooms();
-            renderOnlineUsers();
+            await setupGlobalPresence();
             loadAndSubscribeRoom(activeRoom);
             lucide.createIcons();
         }
 
-        window.leaveChatRoom = function() {
+        async function setupGlobalPresence() {
+            if (presenceChannel) {
+                await supabase.removeChannel(presenceChannel);
+                presenceChannel = null;
+            }
+            presenceChannel = supabase.channel('tisfoon-online-presence', {
+                config: { presence: { key: currentUser.id } }
+            });
+
+            presenceChannel
+                .on('presence', { event: 'sync' }, () => {
+                    const state = presenceChannel.presenceState();
+                    const parsed = {};
+                    Object.values(state).forEach(entries => {
+                        if (Array.isArray(entries) && entries[0]) {
+                            const u = entries[0];
+                            parsed[u.id] = u;
+                        }
+                    });
+                    onlineUsersMap = parsed;
+                    renderOnlineUsers();
+                })
+                .subscribe(async (status) => {
+                    if (status === 'SUBSCRIBED') {
+                        await presenceChannel.track(currentUser);
+                    }
+                });
+        }
+
+        window.leaveChatRoom = async function() {
             localStorage.removeItem(USER_STORAGE_KEY);
             currentUser = null;
             if (pollTimer) clearInterval(pollTimer);
+            if (presenceChannel) {
+                await supabase.removeChannel(presenceChannel);
+                presenceChannel = null;
+            }
             document.getElementById('chat-app').classList.add('hidden');
             document.getElementById('chat-app').classList.remove('flex');
             document.getElementById('join-screen').classList.remove('hidden');
@@ -413,19 +529,22 @@
 
         function renderOnlineUsers() {
             const list = document.getElementById('online-users-list');
-            const allUsers = [currentUser, ...sampleOnlineUsers].filter(Boolean);
-            document.getElementById('online-count-badge').textContent = allUsers.length;
-            list.innerHTML = allUsers.map(u => {
+            const usersArray = Object.values(onlineUsersMap);
+            if (currentUser && !usersArray.some(u => u.id === currentUser.id)) {
+                usersArray.unshift(currentUser);
+            }
+            document.getElementById('online-count-badge').textContent = usersArray.length;
+            list.innerHTML = usersArray.map(u => {
                 const isMe = currentUser && u.id === currentUser.id;
                 const dotColor = u.status === 'busy' ? 'bg-amber-400' : (u.status === 'away' ? 'bg-gray-400' : 'bg-emerald-400');
                 return `<div ${isMe ? '' : `onclick="openPrivateChat('${u.name}')"`}
                     class="flex items-center justify-between p-2 rounded-xl ${isMe ? 'bg-gray-900/60' : 'hover:bg-gray-900 cursor-pointer'} transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="relative">
-                            <div class="w-8 h-8 rounded-xl ${u.color} text-gray-950 font-black text-xs flex items-center justify-center">${u.name.charAt(0)}</div>
+                            <div class="w-8 h-8 rounded-xl ${u.color || 'bg-sky-500'} text-gray-950 font-black text-xs flex items-center justify-center">${(u.name || '?').charAt(0)}</div>
                             <span class="w-2.5 h-2.5 rounded-full ${dotColor} ring-2 ring-chat-panel absolute -bottom-0.5 -right-0.5"></span>
                         </div>
-                        <span class="text-xs font-medium text-gray-200 truncate">${u.name} ${isMe ? '(شما)' : ''}</span>
+                        <span class="text-xs font-medium text-gray-200 truncate">${escapeHtml(u.name)} ${isMe ? '(شما)' : ''}</span>
                     </div>
                     ${isMe ? '' : '<i data-lucide="message-square" class="w-3.5 h-3.5 text-gray-500"></i>'}
                 </div>`;
@@ -434,14 +553,18 @@
         }
 
         window.openPrivateChat = function(targetName) {
+            if (!targetName || (currentUser && targetName === currentUser.name)) return;
             const dmId = getDmRoomId(targetName);
             switchRoom(dmId, `@ گفت‌وگوی خصوصی با ${targetName}`, 'پیام خصوصی مستقیم (همگام‌سازی ابری)');
         };
 
-        window.updateMyStatus = function() {
+        window.updateMyStatus = async function() {
             if (!currentUser) return;
             currentUser.status = document.getElementById('my-status-select').value;
             localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+            if (presenceChannel) {
+                await presenceChannel.track(currentUser);
+            }
             renderOnlineUsers();
         };
 
@@ -501,7 +624,7 @@
                 return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
                     <div class="max-w-[85%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
-                            <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${m.sender}')">${m.sender}</span>
+                            <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${m.sender}')">${escapeHtml(m.sender)}</span>
                             <span class="text-gray-500 font-mono">${m.time || ''}</span>
                         </div>
                         ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
@@ -586,6 +709,11 @@
             currentRoomMessages = [];
             lastMessageCount = 0;
             renderMessages();
+        };
+
+        window.copyRoomLink = function() {
+            navigator.clipboard?.writeText(window.location.href);
+            alert('لینک دعوت تیسفون چت کپی شد!');
         };
 
         window.toggleMobileSidebar = function() {
