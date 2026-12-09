@@ -164,6 +164,33 @@
         </div>
     </div>
 
+    <!-- ==================== پنجره پیشنهاد موضوع یا سؤال توسط کاربران ==================== -->
+    <div id="topic-suggest-modal" onclick="if(event.target===this) closeTopicSuggestModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs items-center justify-center p-4">
+        <div class="w-full max-w-md bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-chat-border pb-3">
+                <h3 class="text-sm font-black text-white">پیشنهاد موضوع یا نظرسنجی برای این اتاق</h3>
+                <button onclick="closeTopicSuggestModal()" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitTopicSuggestion(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-gray-300 mb-1">موضوع یا سؤال پیشنهادی</label>
+                    <input type="text" id="suggest-topic-input" required maxlength="120" placeholder="مثلاً: بهترین ابزار هوش مصنوعی در سال ۲۰۲۶ چیست؟"
+                        class="w-full bg-gray-950 border border-chat-border rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-emerald-400">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="suggest-opt1-input" placeholder="گزینه پیشنهادی ۱ (اختیاری)"
+                        class="bg-gray-950 border border-chat-border rounded-xl px-3 py-2 text-white focus:outline-none">
+                    <input type="text" id="suggest-opt2-input" placeholder="گزینه پیشنهادی ۲ (اختیاری)"
+                        class="bg-gray-950 border border-chat-border rounded-xl px-3 py-2 text-white focus:outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeTopicSuggestModal()" class="px-3.5 py-2 rounded-xl bg-gray-800 text-gray-300">انصراف</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-gray-950 font-black">ارسال پیشنهاد</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== پنجره ویرایش پیام ==================== -->
     <div id="edit-message-modal" onclick="if(event.target===this) closeEditMessageModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs items-center justify-center p-4">
         <div class="w-full max-w-md bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
@@ -299,6 +326,13 @@
                         </div>
                     </div>
 
+                    <div class="space-y-1.5 bg-chat-panel/50 border border-chat-border rounded-xl p-2.5">
+                        <span class="block text-[11px] font-bold text-emerald-300">موضوعات پیشنهادی کاربران</span>
+                        <div id="admin-topic-suggestions" class="space-y-1.5 max-h-32 overflow-y-auto text-[11px]">
+                            <p class="text-gray-500">هنوز پیشنهادی ثبت نشده است.</p>
+                        </div>
+                    </div>
+
                     <div class="space-y-1.5">
                         <label class="block text-[11px] text-gray-300">افزودن یا حذف کاربر در لیست بلاک</label>
                         <div class="flex gap-1.5">
@@ -311,7 +345,7 @@
 
                     <div class="space-y-1.5 border-t border-chat-border pt-2.5">
                         <label class="block text-[11px] text-gray-300">کاربران فعال (ارتقا به VIP و نشان اخلاق)</label>
-                        <div id="admin-active-users-list" class="space-y-1.5 max-h-[30vh] overflow-y-auto"></div>
+                        <div id="admin-active-users-list" class="space-y-1.5 max-h-[24vh] overflow-y-auto"></div>
                     </div>
                 </div>
             </div>
@@ -492,6 +526,9 @@
                 <input type="file" id="image-file-input" accept="image/*" class="hidden" onchange="handleImageFileSelected(event)">
 
                 <form onsubmit="sendMessage(event)" class="p-3 sm:p-4 bg-chat-panel border-t border-chat-border flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button type="button" onclick="openTopicSuggestModal()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-purple-300 shrink-0" title="پیشنهاد موضوع یا نظرسنجی">
+                        <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                    </button>
                     <button type="button" onclick="toggleEmojiBar()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-amber-400 shrink-0" title="ایموجی">
                         <i data-lucide="smile" class="w-5 h-5"></i>
                     </button>
@@ -550,6 +587,8 @@
         const PINNED_STORAGE_KEY = 'tisfoon_pinned_msgs_v1';
         const POLLS_STORAGE_KEY = 'tisfoon_room_polls_v1';
         const CALM_STORAGE_KEY = 'tisfoon_calm_rooms_v1';
+        const SUGGESTIONS_STORAGE_KEY = 'tisfoon_topic_suggestions_v1';
+        const LAST_SEEN_MSG_KEY = 'tisfoon_last_seen_msg_v1';
         const BANNED_WORDS = ['اسپم', 'تبلیغ رایگان', 'فحش', 'کلاهبرداری'];
 
         let selectedColor = 'bg-sky-500';
@@ -570,6 +609,8 @@
         let pinnedMessages = JSON.parse(localStorage.getItem(PINNED_STORAGE_KEY) || '{}');
         let roomPolls = JSON.parse(localStorage.getItem(POLLS_STORAGE_KEY) || '{}');
         let calmRooms = JSON.parse(localStorage.getItem(CALM_STORAGE_KEY) || '{"romance":true,"over40":true}');
+        let topicSuggestions = JSON.parse(localStorage.getItem(SUGGESTIONS_STORAGE_KEY) || '[]');
+        let lastSeenMsgByRoom = JSON.parse(localStorage.getItem(LAST_SEEN_MSG_KEY) || '{}');
         let unreadCounts = {};
         let onlineUsersMap = {};
         let adminLiveEvents = [];
@@ -616,6 +657,93 @@
             }
             return valid;
         }
+
+        function markRoomMessagesAsSeen(roomId, messagesList) {
+            if (!Array.isArray(messagesList) || !messagesList.length) return;
+            const lastMsg = messagesList[messagesList.length - 1];
+            if (lastMsg && lastMsg.id !== undefined) {
+                lastSeenMsgByRoom[roomId] = Number(lastMsg.id);
+                localStorage.setItem(LAST_SEEN_MSG_KEY, JSON.stringify(lastSeenMsgByRoom));
+            }
+        }
+
+        window.openTopicSuggestModal = function() {
+            const modal = document.getElementById('topic-suggest-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeTopicSuggestModal = function() {
+            const modal = document.getElementById('topic-suggest-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.submitTopicSuggestion = async function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const topic = document.getElementById('suggest-topic-input').value.trim();
+            const opt1 = document.getElementById('suggest-opt1-input').value.trim() || 'موافقم';
+            const opt2 = document.getElementById('suggest-opt2-input').value.trim() || 'مخالفم';
+            if (!topic) return;
+
+            const suggestion = {
+                id: 'sug_' + Date.now().toString(36),
+                room: activeRoom,
+                roomTitle: activeRoomTitle,
+                author: currentUser.name,
+                topic,
+                opt1,
+                opt2
+            };
+            topicSuggestions.unshift(suggestion);
+            localStorage.setItem(SUGGESTIONS_STORAGE_KEY, JSON.stringify(topicSuggestions));
+
+            document.getElementById('suggest-topic-input').value = '';
+            document.getElementById('suggest-opt1-input').value = '';
+            document.getElementById('suggest-opt2-input').value = '';
+            closeTopicSuggestModal();
+            renderTopicSuggestionsForAdmin();
+            alert('پیشنهاد موضوع شما برای مدیریت ثبت شد.');
+        };
+
+        window.applySuggestionToPoll = async function(sugId) {
+            if (!verifyAdminSession()) return;
+            const sug = topicSuggestions.find(s => s.id === sugId);
+            if (!sug) return;
+            document.getElementById('poll-question-input').value = sug.topic;
+            document.getElementById('poll-opt1-input').value = sug.opt1;
+            document.getElementById('poll-opt2-input').value = sug.opt2;
+            await saveRoomPoll();
+        };
+
+        function renderTopicSuggestionsForAdmin() {
+            const box = document.getElementById('admin-topic-suggestions');
+            if (!box || !verifyAdminSession()) return;
+            if (!topicSuggestions.length) {
+                box.innerHTML = `<p class="text-gray-500">هنوز پیشنهادی ثبت نشده است.</p>`;
+                return;
+            }
+            box.innerHTML = topicSuggestions.slice(0, 8).map(s => `
+                <div class="p-2 rounded-lg bg-gray-900 border border-chat-border space-y-1">
+                    <p class="font-bold text-white">${escapeHtml(s.topic)}</p>
+                    <div class="flex items-center justify-between text-[10px] text-gray-400">
+                        <span>${escapeHtml(s.author)} • ${escapeHtml(s.roomTitle)}</span>
+                        <button type="button" onclick="applySuggestionToPoll('${s.id}')" class="text-emerald-400 hover:underline font-bold">اعمال به نظرسنجی</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.quickMentionUser = function(username) {
+            if (!username) return;
+            const input = document.getElementById('message-input');
+            const prefix = input.value ? input.value + ' ' : '';
+            input.value = `${prefix}@${username} `;
+            input.focus();
+            handleTypingInput();
+        };
 
         function shouldNotifyForMessage(msg, roomId) {
             if (!msg || !currentUser || msg.sender === currentUser.name) return false;
@@ -819,12 +947,7 @@
         window.triggerMentionFromMenu = function() {
             const target = selectedTargetUser;
             closeUserActionModal();
-            if (!target) return;
-            const input = document.getElementById('message-input');
-            const prefix = input.value ? input.value + ' ' : '';
-            input.value = `${prefix}@${target} `;
-            input.focus();
-            handleTypingInput();
+            if (target) quickMentionUser(target);
         };
 
         window.triggerPromoteFromMenu = async function() {
@@ -1308,6 +1431,7 @@
             modal.classList.add('flex');
             await loadRoomSettingsFromCloud(activeRoom);
             renderAdminLiveCopies();
+            renderTopicSuggestionsForAdmin();
             renderBlockedChips();
             renderAdminActiveUsers();
             await loadAllAdminMessages();
@@ -1736,6 +1860,7 @@
                 btn.classList.remove('hidden');
             } else {
                 btn.classList.add('hidden');
+                markRoomMessagesAsSeen(activeRoom, currentRoomMessages);
             }
         };
 
@@ -1743,6 +1868,7 @@
             const container = document.getElementById('messages-container');
             container.scrollTop = container.scrollHeight;
             document.getElementById('scroll-bottom-btn').classList.add('hidden');
+            markRoomMessagesAsSeen(activeRoom, currentRoomMessages);
         };
 
         window.renderMessages = function() {
@@ -1765,12 +1891,26 @@
             }
 
             const adminOk = verifyAdminSession();
+            const prevSeenId = Number(lastSeenMsgByRoom[activeRoom] || 0);
+            let unreadMarkerInserted = false;
+
             container.innerHTML = list.map(m => {
                 const isMine = currentUser && m.sender === currentUser.name;
                 const canDelete = isMine || adminOk;
                 const canEdit = Boolean(isMine && m.text);
                 const senderBio = Object.values(onlineUsersMap).find(u => u.name === m.sender)?.bio || (isMine ? currentUser.bio : '');
-                return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
+                const isUnreadNew = !query && prevSeenId > 0 && Number(m.id || 0) > prevSeenId && !isMine && !unreadMarkerInserted;
+                if (isUnreadNew) unreadMarkerInserted = true;
+
+                const dividerHtml = isUnreadNew ? `
+                    <div class="flex items-center gap-2 py-1">
+                        <div class="flex-grow h-px bg-emerald-400/40"></div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">خوانده‌نشده از اینجا به بعد</span>
+                        <div class="flex-grow h-px bg-emerald-400/40"></div>
+                    </div>
+                ` : '';
+
+                return `${dividerHtml}<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
                     <div id="msg-card-${m.id}" class="max-w-[88%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow transition-colors">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -1787,6 +1927,7 @@
                             <div class="flex items-center gap-1 flex-wrap">${renderReactionsHtml(m)}</div>
                             <div class="flex items-center gap-2">
                                 <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
+                                ${isMine ? '' : `<button onclick="quickMentionUser('${escapeHtml(m.sender)}')" class="text-purple-300/90 hover:text-purple-200 font-mono">@</button>`}
                                 ${canEdit ? `<button onclick="openEditMessageModal('${m.id}')" class="text-sky-300/90 hover:text-sky-200">ویرایش</button>` : ''}
                                 ${adminOk && m.text ? `<button onclick="pinMessageText('${escapeHtml(m.text)}')" class="text-amber-300/90 hover:text-amber-200">پین</button>` : ''}
                                 ${canDelete ? `<button onclick="deleteMessageById('${m.id}')" class="text-rose-400/80 hover:text-rose-400">حذف</button>` : ''}
@@ -1799,6 +1940,7 @@
             if (!query) {
                 container.scrollTop = container.scrollHeight;
                 document.getElementById('scroll-bottom-btn').classList.add('hidden');
+                markRoomMessagesAsSeen(activeRoom, currentRoomMessages);
             }
             lucide.createIcons();
         };
