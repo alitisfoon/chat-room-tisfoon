@@ -231,7 +231,7 @@
             </aside>
 
             <!-- ستون وسط: پیام‌ها و کادر ارسال -->
-            <main class="flex-grow flex flex-col bg-[#090D16] min-w-0">
+            <main class="flex-grow flex flex-col bg-[#090D16] min-w-0 relative">
                 <!-- جایگاه تبلیغ ۲: بنر افقی بالای پیام‌ها -->
                 <div class="px-4 pt-3">
                     <div id="ad-slot-top" class="bg-chat-panel/80 border border-dashed border-gray-700 rounded-xl py-1.5 px-2 text-center min-h-[64px] max-h-[96px] flex items-center justify-center overflow-x-auto">
@@ -240,9 +240,19 @@
                 </div>
 
                 <!-- لیست پیام‌ها -->
-                <div id="messages-container" class="flex-grow overflow-y-auto p-4 space-y-3"></div>
+                <div id="messages-container" onscroll="handleMessagesScroll()" class="flex-grow overflow-y-auto p-4 space-y-3"></div>
 
-                <!-- نمایش وضعیت در حال تایپ -->
+                <!-- دکمه سریع بازگشت به پایین صفحه -->
+                <button id="scroll-bottom-btn" onclick="scrollMessagesToBottom()" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-sky-500 text-gray-950 font-black text-xs shadow-lg hover:bg-sky-400 transition-all">
+                    ↓ جدیدترین پیام‌ها
+                </button>
+
+                <!-- نمایش وضعیت در حال تایپ و ضبط ویس -->
+                <div id="recording-banner" class="hidden px-4 pb-1 text-[11px] text-rose-400 flex items-center gap-2 font-bold">
+                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                    <span id="recording-timer-text">در حال ضبط ویس... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)</span>
+                </div>
+
                 <div id="typing-indicator" class="hidden px-4 pb-1 text-[11px] text-emerald-400 flex items-center gap-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce"></span>
                     <span id="typing-text">کاربری در حال تایپ است...</span>
@@ -348,6 +358,8 @@
         let mediaRecorder = null;
         let audioChunks = [];
         let isRecordingVoice = false;
+        let recordingSeconds = 0;
+        let recordingTimerInterval = null;
 
         const rooms = [
             { id: 'general', name: 'اتاق عمومی', desc: 'گفت‌وگوی زنده بین همه کاربران', icon: 'hash' },
@@ -627,16 +639,18 @@
                 .from('messages')
                 .select('*')
                 .eq('room', roomId)
-                .order('id', { ascending: true });
+                .order('id', { ascending: false })
+                .limit(80);
 
             if (!error && Array.isArray(data)) {
-                const hasNewIncoming = allowSound && data.length > lastMessageCount && lastMessageCount > 0;
-                const latestMsg = data[data.length - 1];
+                const ordered = data.reverse();
+                const hasNewIncoming = allowSound && ordered.length > lastMessageCount && lastMessageCount > 0;
+                const latestMsg = ordered[ordered.length - 1];
                 if (hasNewIncoming && latestMsg && currentUser && latestMsg.sender !== currentUser.name) {
                     playNotificationSound();
                 }
-                lastMessageCount = data.length;
-                currentRoomMessages = data;
+                lastMessageCount = ordered.length;
+                currentRoomMessages = ordered;
                 renderMessages();
             }
         }
@@ -728,7 +742,7 @@
             list.innerHTML = usersArray.map(u => {
                 const isMe = currentUser && u.id === currentUser.id;
                 const dotColor = u.status === 'busy' ? 'bg-amber-400' : (u.status === 'away' ? 'bg-gray-400' : 'bg-emerald-400');
-                return `<div ${isMe ? '' : `onclick="openPrivateChat('${u.name}')"`}
+                return `<div ${isMe ? '' : `onclick="openPrivateChat('${escapeHtml(u.name)}')"`}
                     class="flex items-center justify-between p-2 rounded-xl ${isMe ? 'bg-gray-900/60' : 'hover:bg-gray-900 cursor-pointer'} transition-colors">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div class="relative">
@@ -802,6 +816,23 @@
             }
         };
 
+        window.handleMessagesScroll = function() {
+            const container = document.getElementById('messages-container');
+            const btn = document.getElementById('scroll-bottom-btn');
+            const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+            if (distanceFromBottom > 180) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        };
+
+        window.scrollMessagesToBottom = function() {
+            const container = document.getElementById('messages-container');
+            container.scrollTop = container.scrollHeight;
+            document.getElementById('scroll-bottom-btn').classList.add('hidden');
+        };
+
         function renderMessages() {
             const container = document.getElementById('messages-container');
             if (!currentRoomMessages.length) {
@@ -837,6 +868,7 @@
             }).join('');
 
             container.scrollTop = container.scrollHeight;
+            document.getElementById('scroll-bottom-btn').classList.add('hidden');
             lucide.createIcons();
         }
 
@@ -916,8 +948,17 @@
             e.target.value = '';
         };
 
+        function formatRecordingTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
         window.toggleVoiceRecording = async function() {
             const btn = document.getElementById('voice-record-btn');
+            const banner = document.getElementById('recording-banner');
+            const timerText = document.getElementById('recording-timer-text');
+
             if (!isRecordingVoice) {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                     alert('مرورگر شما از ضبط ویس پشتیبانی نمی‌کند.');
@@ -932,6 +973,8 @@
                     };
                     mediaRecorder.onstop = () => {
                         stream.getTracks().forEach(t => t.stop());
+                        clearInterval(recordingTimerInterval);
+                        banner.classList.add('hidden');
                         const blob = new Blob(audioChunks, { type: 'audio/webm' });
                         const reader = new FileReader();
                         reader.onloadend = async () => {
@@ -941,6 +984,13 @@
                     };
                     mediaRecorder.start();
                     isRecordingVoice = true;
+                    recordingSeconds = 0;
+                    timerText.textContent = `در حال ضبط ویس... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)`;
+                    banner.classList.remove('hidden');
+                    recordingTimerInterval = setInterval(() => {
+                        recordingSeconds += 1;
+                        timerText.textContent = `در حال ضبط ویس... ${formatRecordingTime(recordingSeconds)} (برای ارسال دوباره دکمه میکروفون را بزنید)`;
+                    }, 1000);
                     btn.classList.add('bg-rose-500/20', 'text-rose-400', 'animate-pulse');
                     btn.title = 'توقف و ارسال ویس';
                 } catch (err) {
