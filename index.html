@@ -33,6 +33,26 @@
         ::-webkit-scrollbar-track { background: #090D16; }
         ::-webkit-scrollbar-thumb { background: #233047; border-radius: 8px; }
         ::-webkit-scrollbar-thumb:hover { background: #00F5D4; }
+        .aads-square-box {
+            width: 250px;
+            height: 250px;
+            max-width: 100%;
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .aads-square-box iframe {
+            width: 250px !important;
+            height: 250px !important;
+            max-width: 100% !important;
+            border: 0 !important;
+            padding: 0 !important;
+            margin: 0 auto !important;
+            display: block !important;
+        }
     </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden selection:bg-chat-primary selection:text-gray-950">
@@ -220,21 +240,20 @@
         <div class="flex-grow flex overflow-hidden relative">
 
             <!-- ستون راست: اتاق‌ها و پروفایل -->
-            <aside id="rooms-sidebar" class="fixed inset-y-14 right-0 z-30 w-64 bg-chat-panel border-l border-chat-border flex flex-col justify-between transform translate-x-full lg:translate-x-0 lg:static transition-transform duration-200">
-                <div class="p-3 space-y-4 overflow-y-auto">
+            <aside id="rooms-sidebar" class="fixed inset-y-14 right-0 z-30 w-[274px] bg-chat-panel border-l border-chat-border flex flex-col justify-between transform translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 shrink-0">
+                <div class="p-3 space-y-3 overflow-y-auto">
                     <div>
-                        <span class="text-[11px] font-bold text-gray-400 px-2 block mb-2">اتاق‌های گفت‌وگو</span>
+                        <span class="text-[11px] font-bold text-gray-400 px-2 block mb-1.5">اتاق‌های گفت‌وگو</span>
                         <div class="space-y-1" id="rooms-list"></div>
                     </div>
 
                     <!-- جایگاه تبلیغ ۱: بنر مربعی A-Ads ستون راست (250x250) -->
-                    <div id="ad-slot-right" class="bg-gray-950/90 border border-chat-border rounded-xl p-2 text-center min-h-[266px] flex flex-col items-center justify-center overflow-hidden">
-                        <!-- BEGIN AADS AD UNIT 2464899 -->
-                        <div style="width: 250px;margin: auto;z-index: 99998;height: auto">
-                            <iframe data-aa='2464899' src='//ad.a-ads.com/2464899/?size=250x250'
-                                style='border:0; padding:0; width:250px; height:250px; overflow:hidden;display: block;margin: auto'></iframe>
+                    <div id="ad-slot-right" class="bg-gray-950/90 border border-chat-border rounded-xl p-1 text-center flex items-center justify-center">
+                        <div class="aads-square-box">
+                            <!-- BEGIN AADS AD UNIT 2464899 -->
+                            <iframe data-aa='2464899' src='//ad.a-ads.com/2464899/?size=250x250'></iframe>
+                            <!-- END AADS AD UNIT 2464899 -->
                         </div>
-                        <!-- END AADS AD UNIT 2464899 -->
                     </div>
                 </div>
 
@@ -357,7 +376,7 @@
             </main>
 
             <!-- ستون چپ: لیست کاربران آنلاین واقعی و تبلیغ سوم -->
-            <aside class="hidden md:flex w-64 bg-chat-panel border-r border-chat-border flex-col">
+            <aside class="hidden md:flex w-[274px] bg-chat-panel border-r border-chat-border flex-col shrink-0">
                 <div class="p-3.5 border-b border-chat-border flex items-center justify-between shrink-0">
                     <span class="text-xs font-black text-white">کاربران آنلاین</span>
                     <span id="online-count-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">1</span>
@@ -366,13 +385,12 @@
 
                 <!-- جایگاه تبلیغ ۳: بنر مربعی A-Ads ستون چپ (250x250) -->
                 <div class="p-2.5 border-t border-chat-border shrink-0">
-                    <div id="ad-slot-left" class="bg-gray-950/90 border border-chat-border rounded-xl p-2 text-center min-h-[266px] flex flex-col items-center justify-center overflow-hidden">
-                        <!-- BEGIN AADS AD UNIT 2464900 -->
-                        <div style="width: 250px;margin: auto;z-index: 99998;height: auto">
-                            <iframe data-aa='2464900' src='//ad.a-ads.com/2464900/?size=250x250'
-                                style='border:0; padding:0; width:250px; height:250px; overflow:hidden;display: block;margin: auto'></iframe>
+                    <div id="ad-slot-left" class="bg-gray-950/90 border border-chat-border rounded-xl p-1 text-center flex items-center justify-center">
+                        <div class="aads-square-box">
+                            <!-- BEGIN AADS AD UNIT 2464900 -->
+                            <iframe data-aa='2464900' src='//ad.a-ads.com/2464900/?size=250x250'></iframe>
+                            <!-- END AADS AD UNIT 2464900 -->
                         </div>
-                        <!-- END AADS AD UNIT 2464900 -->
                     </div>
                 </div>
             </aside>
@@ -823,7 +841,7 @@
                 const isActive = activeRoom === r.id;
                 const unread = Number(unreadCounts[r.id] || 0);
                 return `<button onclick="switchRoom('${r.id}', '${r.name}', '${r.desc}')"
-                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${isActive ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'text-gray-300 hover:bg-gray-900'}">
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all ${isActive ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'text-gray-300 hover:bg-gray-900'}">
                     <span class="flex items-center gap-2"><i data-lucide="${r.icon}" class="w-4 h-4"></i><span>${r.name}</span></span>
                     ${unread > 0 && !isActive ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-gray-950 font-mono text-[10px]">${unread}</span>` : ''}
                 </button>`;
