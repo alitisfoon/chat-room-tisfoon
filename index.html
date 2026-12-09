@@ -109,6 +109,77 @@
         </div>
     </section>
 
+    <!-- ==================== منوی اقدام سریع روی کاربر فعال ==================== -->
+    <div id="user-action-modal" onclick="if(event.target===this) closeUserActionModal()" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs items-center justify-center p-4">
+        <div class="w-full max-w-xs bg-chat-panel border border-chat-border rounded-2xl p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-chat-border pb-2.5">
+                <div class="min-w-0">
+                    <h3 id="action-modal-username" class="text-sm font-black text-white truncate">نام کاربر</h3>
+                    <p id="action-modal-sub" class="text-[11px] text-gray-400 truncate">انتخاب نوع ارتباط یا اقدام</p>
+                </div>
+                <button onclick="closeUserActionModal()" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div class="space-y-1.5 text-xs">
+                <button type="button" onclick="triggerPrivateFromMenu()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-bold transition-colors">
+                    <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i>
+                    <span>چت خصوصی مستقیم</span>
+                </button>
+
+                <button type="button" onclick="triggerConferenceFromMenu()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold transition-colors">
+                    <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                    <span>شروع کنفرانس گروهی</span>
+                </button>
+
+                <button type="button" onclick="triggerInviteToCurrentRoom()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-gray-200 font-bold transition-colors">
+                    <i data-lucide="user-plus" class="w-4 h-4 shrink-0 text-amber-400"></i>
+                    <span>دعوت به اتاق فعلی</span>
+                </button>
+
+                <button type="button" onclick="triggerMentionFromMenu()" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-gray-200 font-bold transition-colors">
+                    <i data-lucide="at-sign" class="w-4 h-4 shrink-0 text-purple-400"></i>
+                    <span>منشن کردن در پیام</span>
+                </button>
+
+                <div id="menu-admin-actions" class="hidden pt-2 border-t border-chat-border space-y-1.5">
+                    <button type="button" onclick="triggerPromoteFromMenu()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-bold">
+                        <span>★ تغییر وضعیت فعال برتر</span>
+                    </button>
+                    <button type="button" onclick="triggerHonorFromMenu()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold">
+                        <span>✦ تغییر وضعیت نشان ممتاز</span>
+                    </button>
+                    <button type="button" onclick="triggerBlockFromMenu()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-bold">
+                        <span>🚫 بلاک / رفع بلاک کاربر</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== پنجره ساخت کنفرانس چندنفره ==================== -->
+    <div id="conference-modal" onclick="if(event.target===this) closeConferenceModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs items-center justify-center p-4">
+        <div class="w-full max-w-md bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-chat-border pb-3">
+                <h3 class="text-sm font-black text-white">ایجاد اتاق کنفرانس گروهی</h3>
+                <button onclick="closeConferenceModal()" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-gray-300 mb-1">عنوان کنفرانس</label>
+                    <input type="text" id="conf-title-input" placeholder="مثلاً: گفت‌وگوی گروهی فناوری"
+                        class="w-full bg-gray-950 border border-chat-border rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-gray-300 mb-1.5">دعوت کاربران آنلاین به کنفرانس</label>
+                    <div id="conf-users-checkboxes" class="space-y-1.5 max-h-48 overflow-y-auto bg-gray-950/70 border border-chat-border rounded-xl p-2.5"></div>
+                </div>
+                <button type="button" onclick="createAndJoinConference()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-500 text-gray-950 font-black">
+                    ورود به کنفرانس و ارسال دعوت
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== پنجره ویرایش سریع پروفایل ==================== -->
     <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
         <div class="w-full max-w-sm bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
@@ -159,7 +230,6 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 overflow-y-auto">
-                <!-- ستون اول: رونوشت زنده لحظه‌ای (عکس، ویس و پیام‌ها) -->
                 <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between border-b border-chat-border pb-2">
                         <span class="text-xs font-black text-emerald-400">رونوشت لحظه‌ای رویدادها</span>
@@ -170,7 +240,6 @@
                     </div>
                 </div>
 
-                <!-- ستون دوم: همه پیام‌های دیتابیس -->
                 <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between border-b border-chat-border pb-2">
                         <span class="text-xs font-black text-sky-400">آرشیو پیام‌های اتاق‌ها</span>
@@ -179,7 +248,6 @@
                     <div id="admin-all-messages" class="space-y-2 max-h-[62vh] overflow-y-auto text-xs"></div>
                 </div>
 
-                <!-- ستون سوم: نظرسنجی اتاق، حالت آرام، بلاک و نشان‌های کاربران -->
                 <div class="bg-gray-950/80 border border-chat-border rounded-xl p-3 space-y-3">
                     <div class="border-b border-chat-border pb-2 flex items-center justify-between">
                         <span class="text-xs font-black text-amber-300">کنترل اتاق و کاربران</span>
@@ -226,7 +294,6 @@
 
     <!-- ==================== محیط اصلی چت‌روم ==================== -->
     <div id="chat-app" class="hidden flex-col h-full">
-        <!-- هدر بالا -->
         <header class="h-14 bg-chat-panel border-b border-chat-border px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
                 <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-gray-900 text-gray-300 hover:text-white shrink-0" title="اتاق‌ها">
@@ -268,7 +335,15 @@
             </div>
         </header>
 
-        <!-- بدنه ۳ ستونه چت‌روم -->
+        <!-- بنر دعوت‌نامه دریافت‌شده برای کاربر -->
+        <div id="invite-toast-banner" class="hidden bg-emerald-500/15 border-b border-emerald-500/40 px-4 py-2 flex items-center justify-between gap-3 text-xs shrink-0">
+            <span id="invite-toast-text" class="text-emerald-200 font-bold"></span>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="accept-invite-btn" class="px-3 py-1 rounded-lg bg-emerald-400 text-gray-950 font-black">ورود به اتاق</button>
+                <button type="button" onclick="dismissInviteBanner()" class="text-gray-400 hover:text-white">بستن</button>
+            </div>
+        </div>
+
         <div class="flex-grow flex overflow-hidden relative">
 
             <!-- ستون راست: اتاق‌ها و پروفایل -->
@@ -290,7 +365,6 @@
                     </div>
                 </div>
 
-                <!-- پروفایل کاربر فعلی -->
                 <div class="p-3 bg-gray-950 border-t border-chat-border flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div id="my-avatar" class="w-9 h-9 rounded-xl bg-sky-500 text-gray-950 font-black flex items-center justify-center shrink-0">ع</div>
@@ -310,7 +384,7 @@
                 </div>
             </aside>
 
-            <!-- ستون وسط: جست‌وجو، نظرسنجی، پیام پین‌شده، پیام‌ها و کادر ارسال -->
+            <!-- ستون وسط -->
             <main class="flex-grow flex flex-col bg-[#090D16] min-w-0 relative">
                 <!-- جایگاه تبلیغ ۲: بنر افقی A-Ads بالای پیام‌ها (468x60) -->
                 <div class="px-3 sm:px-4 pt-3 shrink-0">
@@ -324,7 +398,6 @@
                     </div>
                 </div>
 
-                <!-- نوار جست‌وجو در اتاق -->
                 <div class="px-3 sm:px-4 pt-2.5 shrink-0">
                     <div class="relative">
                         <input type="text" id="room-search-input" oninput="renderMessages()" placeholder="جست‌وجو در پیام‌های این اتاق..."
@@ -333,7 +406,6 @@
                     </div>
                 </div>
 
-                <!-- باکس نظرسنجی یا موضوع فعال اتاق -->
                 <div id="room-poll-box" class="hidden mx-3 sm:mx-4 mt-2 px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs shrink-0 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span id="room-poll-question" class="font-black text-sky-300"></span>
@@ -342,7 +414,6 @@
                     <div id="room-poll-options" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <!-- بنر پیام پین‌شده -->
                 <div id="pinned-message-banner" class="hidden mx-3 sm:mx-4 mt-2 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 text-xs shrink-0">
                     <div class="min-w-0">
                         <span class="font-black text-amber-300 ml-1">📌 پیام پین‌شده:</span>
@@ -351,15 +422,12 @@
                     <button id="unpin-btn" onclick="unpinMessage()" class="hidden text-[11px] text-rose-400 hover:underline shrink-0">برداشتن پین</button>
                 </div>
 
-                <!-- لیست پیام‌ها -->
                 <div id="messages-container" onscroll="handleMessagesScroll()" class="flex-grow overflow-y-auto p-3 sm:p-4 space-y-3"></div>
 
-                <!-- دکمه سریع بازگشت به پایین صفحه -->
                 <button id="scroll-bottom-btn" onclick="scrollMessagesToBottom()" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-sky-500 text-gray-950 font-black text-xs shadow-lg hover:bg-sky-400 transition-all">
                     ↓ جدیدترین پیام‌ها
                 </button>
 
-                <!-- نمایش وضعیت ضبط ویس و تایپ -->
                 <div id="recording-banner" class="hidden px-4 pb-1 text-[11px] text-rose-400 flex items-center gap-2 font-bold shrink-0">
                     <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
                     <span id="recording-timer-text">در حال ضبط ویس... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)</span>
@@ -370,7 +438,6 @@
                     <span id="typing-text">کاربری در حال تایپ است...</span>
                 </div>
 
-                <!-- نوار ریپلای -->
                 <div id="reply-bar" class="hidden mx-3 sm:mx-4 mb-1 px-3 py-2 rounded-xl bg-chat-card border-r-4 border-sky-400 flex items-center justify-between text-xs shrink-0">
                     <div class="truncate">
                         <span class="text-sky-400 font-bold" id="reply-to-user"></span>:
@@ -381,7 +448,6 @@
                     </button>
                 </div>
 
-                <!-- پنل ایموجی سریع -->
                 <div id="emoji-picker-bar" class="hidden mx-3 sm:mx-4 mb-2 p-2.5 rounded-xl bg-chat-panel border border-chat-border flex flex-wrap gap-2 text-lg shrink-0">
                     <button type="button" onclick="insertEmoji('😀')" class="hover:scale-125 transition-transform">😀</button>
                     <button type="button" onclick="insertEmoji('😂')" class="hover:scale-125 transition-transform">😂</button>
@@ -395,10 +461,8 @@
                     <button type="button" onclick="insertEmoji('💻')" class="hover:scale-125 transition-transform">💻</button>
                 </div>
 
-                <!-- ورودی مخفی انتخاب فایل عکس -->
                 <input type="file" id="image-file-input" accept="image/*" class="hidden" onchange="handleImageFileSelected(event)">
 
-                <!-- فرم ارسال پیام -->
                 <form onsubmit="sendMessage(event)" class="p-3 sm:p-4 bg-chat-panel border-t border-chat-border flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button type="button" onclick="toggleEmojiBar()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-amber-400 shrink-0" title="ایموجی">
                         <i data-lucide="smile" class="w-5 h-5"></i>
@@ -465,6 +529,9 @@
         let currentUser = null;
         let isAdmin = false;
         let activeRoom = 'general';
+        let activeRoomTitle = 'اتاق عمومی';
+        let activeRoomDesc = 'گفت‌وگوی زنده بین همه کاربران';
+        let selectedTargetUser = null;
         let replyTarget = null;
         let currentRoomMessages = [];
         let userActivityCounts = {};
@@ -502,6 +569,175 @@
             { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌ها و معرفی بازی', vibe: 'بازی، سرگرمی و هماهنگی', icon: 'gamepad-2' },
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', vibe: 'راهنمایی و ارتباط با مدیریت', icon: 'life-buoy' }
         ];
+
+        window.openUserActionModal = function(targetName) {
+            if (!targetName || (currentUser && targetName === currentUser.name)) return;
+            selectedTargetUser = targetName;
+            const onlineInfo = Object.values(onlineUsersMap).find(u => u.name === targetName);
+            const roomLabel = rooms.find(r => r.id === onlineInfo?.room)?.name || 'آنلاین';
+            document.getElementById('action-modal-username').textContent = targetName;
+            document.getElementById('action-modal-sub').textContent = onlineInfo?.bio ? `${roomLabel} • ${onlineInfo.bio}` : `وضعیت: ${roomLabel}`;
+
+            const adminBox = document.getElementById('menu-admin-actions');
+            if (isAdmin) {
+                adminBox.classList.remove('hidden');
+            } else {
+                adminBox.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('user-action-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeUserActionModal = function() {
+            const modal = document.getElementById('user-action-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.triggerPrivateFromMenu = function() {
+            const name = selectedTargetUser;
+            closeUserActionModal();
+            if (name) openPrivateChat(name);
+        };
+
+        window.triggerConferenceFromMenu = function() {
+            const name = selectedTargetUser;
+            closeUserActionModal();
+            openConferenceModal(name);
+        };
+
+        window.openConferenceModal = function(preselectedName = '') {
+            document.getElementById('conf-title-input').value = preselectedName ? `کنفرانس با ${preselectedName}` : 'کنفرانس گروهی تیسفون';
+            const box = document.getElementById('conf-users-checkboxes');
+            const others = Object.values(onlineUsersMap).filter(u => u.name && (!currentUser || u.name !== currentUser.name));
+            if (!others.length) {
+                box.innerHTML = `<p class="text-gray-500">کاربر آنلاین دیگری در حال حاضر موجود نیست.</p>`;
+            } else {
+                box.innerHTML = others.map(u => `
+                    <label class="flex items-center justify-between p-1.5 rounded-lg hover:bg-gray-900 cursor-pointer">
+                        <span class="flex items-center gap-2 text-gray-200">
+                            <input type="checkbox" class="conf-user-cb rounded accent-emerald-400" value="${escapeHtml(u.name)}" ${u.name === preselectedName ? 'checked' : ''}>
+                            <span>${escapeHtml(u.name)}</span>
+                        </span>
+                        <span class="text-[10px] text-gray-500">${escapeHtml(rooms.find(r => r.id === u.room)?.name || 'اتاق')}</span>
+                    </label>
+                `).join('');
+            }
+            const modal = document.getElementById('conference-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeConferenceModal = function() {
+            const modal = document.getElementById('conference-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.createAndJoinConference = async function() {
+            const title = (document.getElementById('conf-title-input').value || 'کنفرانس گروهی').trim();
+            const checkedNames = Array.from(document.querySelectorAll('.conf-user-cb:checked')).map(cb => cb.value);
+            const confId = 'conf_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+
+            closeConferenceModal();
+            await switchRoom(confId, `🎙️ ${title}`, `اتاق کنفرانس (${checkedNames.length + 1} نفر دعوت‌شده)`);
+
+            if (presenceChannel && checkedNames.length && currentUser) {
+                await presenceChannel.send({
+                    type: 'broadcast',
+                    event: 'room_invite',
+                    payload: {
+                        targets: checkedNames,
+                        from: currentUser.name,
+                        roomId: confId,
+                        roomTitle: `🎙️ ${title}`,
+                        roomDesc: 'دعوت به اتاق کنفرانس گروهی'
+                    }
+                });
+            }
+        };
+
+        window.triggerInviteToCurrentRoom = async function() {
+            const target = selectedTargetUser;
+            closeUserActionModal();
+            if (!target || !currentUser || !presenceChannel) return;
+
+            await presenceChannel.send({
+                type: 'broadcast',
+                event: 'room_invite',
+                payload: {
+                    targets: [target],
+                    from: currentUser.name,
+                    roomId: activeRoom,
+                    roomTitle: activeRoomTitle,
+                    roomDesc: activeRoomDesc
+                }
+            });
+            alert(`دعوت‌نامه ورود به «${activeRoomTitle}» برای ${target} ارسال شد.`);
+        };
+
+        window.triggerMentionFromMenu = function() {
+            const target = selectedTargetUser;
+            closeUserActionModal();
+            if (!target) return;
+            const input = document.getElementById('message-input');
+            const prefix = input.value ? input.value + ' ' : '';
+            input.value = `${prefix}@${target} `;
+            input.focus();
+            handleTypingInput();
+        };
+
+        window.triggerPromoteFromMenu = async function() {
+            const target = selectedTargetUser;
+            closeUserActionModal();
+            if (!isAdmin || !target) return;
+            await togglePromoteUser(target);
+        };
+
+        window.triggerHonorFromMenu = async function() {
+            const target = selectedTargetUser;
+            closeUserActionModal();
+            if (!isAdmin || !target) return;
+            await toggleHonorUser(target);
+        };
+
+        window.triggerBlockFromMenu = async function() {
+            const target = selectedTargetUser;
+            closeUserActionModal();
+            if (!isAdmin || !target || target === ADMIN_USERNAME) return;
+            if (blockedUsers.includes(target)) {
+                blockedUsers = blockedUsers.filter(u => u !== target);
+            } else {
+                blockedUsers.push(target);
+            }
+            renderBlockedChips();
+            await syncRoomSettingsToCloud(activeRoom);
+        };
+
+        window.dismissInviteBanner = function() {
+            document.getElementById('invite-toast-banner').classList.add('hidden');
+        };
+
+        function handleIncomingInvite(payload) {
+            if (!payload || !currentUser) return;
+            if (!Array.isArray(payload.targets) || !payload.targets.includes(currentUser.name)) return;
+            if (payload.roomId === activeRoom) return;
+
+            const banner = document.getElementById('invite-toast-banner');
+            const textEl = document.getElementById('invite-toast-text');
+            const acceptBtn = document.getElementById('accept-invite-btn');
+            textEl.textContent = `${payload.from} شما را به «${payload.roomTitle}» دعوت کرده است.`;
+            acceptBtn.onclick = () => {
+                dismissInviteBanner();
+                switchRoom(payload.roomId, payload.roomTitle, payload.roomDesc || 'گفت‌وگوی زنده');
+            };
+            banner.classList.remove('hidden');
+            playNotificationSound();
+        }
 
         async function syncRoomSettingsToCloud(roomId = activeRoom) {
             localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(blockedUsers));
@@ -1107,6 +1343,8 @@
 
         window.switchRoom = async function(roomId, title, desc) {
             activeRoom = roomId;
+            activeRoomTitle = title.startsWith('@') || title.startsWith('🎙️') ? title : `# ${title}`;
+            activeRoomDesc = desc;
             if (currentUser) {
                 currentUser.room = roomId;
                 localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
@@ -1116,7 +1354,7 @@
             }
             unreadCounts[roomId] = 0;
             lastMessageCount = 0;
-            document.getElementById('current-room-title').textContent = title.startsWith('@') ? title : `# ${title}`;
+            document.getElementById('current-room-title').textContent = activeRoomTitle;
             document.getElementById('current-room-desc').textContent = desc;
             document.getElementById('typing-indicator').classList.add('hidden');
             document.getElementById('room-search-input').value = '';
@@ -1216,6 +1454,9 @@
                     renderOnlineUsers();
                     renderRooms();
                 })
+                .on('broadcast', { event: 'room_invite' }, ({ payload }) => {
+                    handleIncomingInvite(payload);
+                })
                 .subscribe(async (status) => {
                     if (status === 'SUBSCRIBED') {
                         await presenceChannel.track(currentUser);
@@ -1245,9 +1486,9 @@
             list.innerHTML = usersArray.map(u => {
                 const isMe = currentUser && u.id === currentUser.id;
                 const dotColor = u.status === 'busy' ? 'bg-amber-400' : (u.status === 'away' ? 'bg-gray-400' : 'bg-emerald-400');
-                const currentRoomName = rooms.find(r => r.id === u.room)?.name || (String(u.room || '').startsWith('dm_') ? 'خصوصی' : 'عمومی');
+                const currentRoomName = rooms.find(r => r.id === u.room)?.name || (String(u.room || '').startsWith('dm_') ? 'خصوصی' : (String(u.room || '').startsWith('conf_') ? 'کنفرانس' : 'عمومی'));
                 const bioPart = u.bio ? ` • ${u.bio}` : '';
-                return `<div ${isMe ? '' : `onclick="openPrivateChat('${escapeHtml(u.name)}')"`}
+                return `<div ${isMe ? '' : `onclick="openUserActionModal('${escapeHtml(u.name)}')"`}
                     class="flex items-center justify-between p-2 rounded-xl ${isMe ? 'bg-gray-900/60' : 'hover:bg-gray-900 cursor-pointer'} transition-colors">
                     <div class="flex items-center gap-2 min-w-0">
                         <div class="relative shrink-0">
@@ -1262,7 +1503,7 @@
                             <span class="text-[10px] text-gray-500 block truncate">در ${escapeHtml(currentRoomName)}${escapeHtml(bioPart)}</span>
                         </div>
                     </div>
-                    ${isMe ? '' : '<i data-lucide="message-square" class="w-3.5 h-3.5 text-gray-500 shrink-0"></i>'}
+                    ${isMe ? '' : '<i data-lucide="more-horizontal" class="w-4 h-4 text-gray-500 shrink-0"></i>'}
                 </div>`;
             }).join('');
             lucide.createIcons();
@@ -1371,7 +1612,7 @@
                     <div class="max-w-[88%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${escapeHtml(m.sender)}')">${escapeHtml(m.sender)}</span>
+                                <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} ${isMine ? '' : 'cursor-pointer hover:underline'}" ${isMine ? '' : `onclick="openUserActionModal('${escapeHtml(m.sender)}')"`}>${escapeHtml(m.sender)}</span>
                                 ${getUserBadgeHtml(m.sender)}
                                 ${senderBio ? `<span class="text-[10px] text-gray-500">• ${escapeHtml(senderBio)}</span>` : ''}
                             </div>
