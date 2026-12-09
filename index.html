@@ -33,6 +33,14 @@
         ::-webkit-scrollbar-track { background: #090D16; }
         ::-webkit-scrollbar-thumb { background: #233047; border-radius: 8px; }
         ::-webkit-scrollbar-thumb:hover { background: #00F5D4; }
+        .msg-highlight {
+            animation: msgPulse 1.8s ease-out;
+            border-color: #00F5D4 !important;
+        }
+        @keyframes msgPulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.55); }
+            100% { box-shadow: 0 0 0 12px rgba(0, 245, 212, 0); }
+        }
         .aads-square-box {
             width: 250px;
             height: 250px;
@@ -153,6 +161,24 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== پنجره ویرایش پیام ==================== -->
+    <div id="edit-message-modal" onclick="if(event.target===this) closeEditMessageModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs items-center justify-center p-4">
+        <div class="w-full max-w-md bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-chat-border pb-3">
+                <h3 class="text-sm font-black text-white">ویرایش پیام</h3>
+                <button onclick="closeEditMessageModal()" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="saveEditedMessage(event)" class="space-y-3">
+                <textarea id="edit-message-textarea" rows="3" required
+                    class="w-full bg-gray-950 border border-chat-border rounded-xl p-3 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeEditMessageModal()" class="px-3.5 py-2 rounded-xl bg-gray-800 text-gray-300 text-xs">انصراف</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-gray-950 font-black text-xs">ذخیره ویرایش</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -322,6 +348,9 @@
                 </button>
                 <button onclick="refreshMessagesNow()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-sky-400 hover:bg-gray-800" title="به‌روزرسانی پیام‌ها">
                     <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+                <button onclick="toggleMentionsOnlyMode()" id="mentions-only-btn" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-gray-400 hover:text-purple-300" title="فقط منشن‌ها و پیام خصوصی">
+                    <i data-lucide="at-sign" class="w-4 h-4"></i>
                 </button>
                 <button onclick="toggleSound()" id="sound-btn" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-sky-400 hover:bg-gray-800" title="صدا">
                     <i data-lucide="volume-2" class="w-4 h-4"></i>
@@ -531,6 +560,7 @@
         let activeRoomTitle = 'اتاق عمومی';
         let activeRoomDesc = 'گفت‌وگوی زنده بین همه کاربران';
         let selectedTargetUser = null;
+        let editingMessageId = null;
         let replyTarget = null;
         let currentRoomMessages = [];
         let userActivityCounts = {};
@@ -546,6 +576,7 @@
         let adminAlertCounter = 0;
         let lastMessageCount = 0;
         let soundEnabled = true;
+        let mentionsOnlyMode = false;
         let realtimeChannel = null;
         let presenceChannel = null;
         let adminMonitorChannel = null;
@@ -584,6 +615,95 @@
                 }
             }
             return valid;
+        }
+
+        function shouldNotifyForMessage(msg, roomId) {
+            if (!msg || !currentUser || msg.sender === currentUser.name) return false;
+            const isPrivateOrConf = String(roomId || '').startsWith('dm_') || String(roomId || '').startsWith('conf_');
+            const isMentioned = String(msg.text || '').includes(`@${currentUser.name}`);
+            if (mentionsOnlyMode) {
+                return isPrivateOrConf || isMentioned;
+            }
+            return true;
+        }
+
+        window.toggleMentionsOnlyMode = function() {
+            mentionsOnlyMode = !mentionsOnlyMode;
+            const btn = document.getElementById('mentions-only-btn');
+            btn.classList.toggle('text-purple-400', mentionsOnlyMode);
+            btn.classList.toggle('border-purple-500/40', mentionsOnlyMode);
+            btn.classList.toggle('text-gray-400', !mentionsOnlyMode);
+        };
+
+        window.openEditMessageModal = function(msgId) {
+            const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
+            if (!msg || !currentUser || msg.sender !== currentUser.name) return;
+            editingMessageId = msg.id;
+            const rawText = String(msg.text || '').replace(/\s*\(ویرایش‌شده\)$/, '');
+            document.getElementById('edit-message-textarea').value = rawText;
+            const modal = document.getElementById('edit-message-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeEditMessageModal = function() {
+            editingMessageId = null;
+            const modal = document.getElementById('edit-message-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.saveEditedMessage = async function(e) {
+            e.preventDefault();
+            if (!editingMessageId || !currentUser) return;
+            const updatedText = document.getElementById('edit-message-textarea').value.trim();
+            if (!updatedText) return;
+            if (containsBannedContent(updatedText)) {
+                alert('ویرایش پیام با کلمات فیلترشده مجاز نیست.');
+                return;
+            }
+            const finalText = `${updatedText} (ویرایش‌شده)`;
+            const { error } = await supabase
+                .from('messages')
+                .update({ text: finalText })
+                .eq('id', editingMessageId);
+
+            if (!error) {
+                closeEditMessageModal();
+                await fetchRoomMessages(activeRoom, false);
+            }
+        };
+
+        window.jumpToReferencedMessage = function(refSnippet) {
+            if (!refSnippet) return;
+            const targetMsg = currentRoomMessages.find(m => String(m.text || '').includes(refSnippet));
+            if (!targetMsg) return;
+            const el = document.getElementById(`msg-card-${targetMsg.id}`);
+            if (!el) return;
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.remove('msg-highlight');
+            void el.offsetWidth;
+            el.classList.add('msg-highlight');
+        };
+
+        function formatMessageBodyHtml(rawText) {
+            const text = String(rawText || '');
+            const replyMatch = text.match(/^\(پاسخ به ([^:]+): ([^)]+)\)\s*(.*)$/);
+            if (replyMatch) {
+                const refUser = replyMatch[1];
+                const refSnippet = replyMatch[2];
+                const mainBody = replyMatch[3];
+                return `
+                    <button type="button" onclick="jumpToReferencedMessage('${escapeHtml(refSnippet)}')"
+                        class="block w-full text-right mb-1.5 px-2.5 py-1.5 rounded-lg bg-gray-900/80 border-r-2 border-sky-400 text-[11px] text-gray-300 hover:bg-gray-900 transition-colors">
+                        <span class="font-bold text-sky-400">↩ پاسخ به ${escapeHtml(refUser)}:</span>
+                        <span class="truncate block text-gray-400">${escapeHtml(refSnippet)}</span>
+                    </button>
+                    <p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(mainBody)}</p>
+                `;
+            }
+            return `<p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(text)}</p>`;
         }
 
         window.openUserActionModal = function(targetName) {
@@ -1416,7 +1536,7 @@
                 const ordered = data.reverse();
                 const hasNewIncoming = allowSound && ordered.length > lastMessageCount && lastMessageCount > 0;
                 const latestMsg = ordered[ordered.length - 1];
-                if (hasNewIncoming && latestMsg && currentUser && latestMsg.sender !== currentUser.name) {
+                if (hasNewIncoming && shouldNotifyForMessage(latestMsg, roomId)) {
                     playNotificationSound();
                     if (roomId !== activeRoom) {
                         unreadCounts[roomId] = Number(unreadCounts[roomId] || 0) + 1;
@@ -1648,9 +1768,10 @@
             container.innerHTML = list.map(m => {
                 const isMine = currentUser && m.sender === currentUser.name;
                 const canDelete = isMine || adminOk;
+                const canEdit = Boolean(isMine && m.text);
                 const senderBio = Object.values(onlineUsersMap).find(u => u.name === m.sender)?.bio || (isMine ? currentUser.bio : '');
                 return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
-                    <div class="max-w-[88%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
+                    <div id="msg-card-${m.id}" class="max-w-[88%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow transition-colors">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} ${isMine ? '' : 'cursor-pointer hover:underline'}" ${isMine ? '' : `onclick="openUserActionModal('${escapeHtml(m.sender)}')"`}>${escapeHtml(m.sender)}</span>
@@ -1661,11 +1782,12 @@
                         </div>
                         ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
                         ${m.audio ? `<audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>` : ''}
-                        ${m.text ? `<p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(m.text)}</p>` : ''}
+                        ${m.text ? formatMessageBodyHtml(m.text) : ''}
                         <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50 flex-wrap">
                             <div class="flex items-center gap-1 flex-wrap">${renderReactionsHtml(m)}</div>
                             <div class="flex items-center gap-2">
                                 <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
+                                ${canEdit ? `<button onclick="openEditMessageModal('${m.id}')" class="text-sky-300/90 hover:text-sky-200">ویرایش</button>` : ''}
                                 ${adminOk && m.text ? `<button onclick="pinMessageText('${escapeHtml(m.text)}')" class="text-amber-300/90 hover:text-amber-200">پین</button>` : ''}
                                 ${canDelete ? `<button onclick="deleteMessageById('${m.id}')" class="text-rose-400/80 hover:text-rose-400">حذف</button>` : ''}
                             </div>
@@ -1837,7 +1959,8 @@
         window.setReplyById = function(msgId) {
             const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
             if (!msg) return;
-            replyTarget = { sender: msg.sender, text: (msg.text || 'فایل پیوست').slice(0, 50) };
+            const cleanText = String(msg.text || 'فایل پیوست').replace(/\s*\(ویرایش‌شده\)$/, '');
+            replyTarget = { sender: msg.sender, text: cleanText.slice(0, 50) };
             document.getElementById('reply-to-user').textContent = msg.sender;
             document.getElementById('reply-to-text').textContent = replyTarget.text;
             document.getElementById('reply-bar').classList.remove('hidden');
