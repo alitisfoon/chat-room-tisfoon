@@ -196,22 +196,22 @@
     <!-- ==================== محیط اصلی چت‌روم ==================== -->
     <div id="chat-app" class="hidden flex-col h-full">
         <!-- هدر بالا -->
-        <header class="h-14 bg-chat-panel border-b border-chat-border px-4 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-3 min-w-0">
-                <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-gray-900 text-gray-300 hover:text-white shrink-0">
+        <header class="h-14 bg-chat-panel border-b border-chat-border px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-gray-900 text-gray-300 hover:text-white shrink-0" title="اتاق‌ها">
                     <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
-                <div class="flex items-center gap-2 shrink-0">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                     <h2 id="current-room-title" class="font-black text-sm sm:text-base text-white truncate"># اتاق عمومی</h2>
                 </div>
-                <span id="current-room-desc" class="hidden md:inline text-xs text-gray-400 border-r border-chat-border pr-3 truncate">گفت‌وگوی زنده بین همه کاربران</span>
+                <span id="current-room-desc" class="hidden xl:inline text-xs text-gray-400 border-r border-chat-border pr-3 truncate">گفت‌وگوی زنده بین همه کاربران</span>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-                <button id="admin-panel-btn" onclick="openAdminMonitor()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500 hover:text-gray-950 text-xs font-black transition-colors">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="admin-panel-btn" onclick="openAdminMonitor()" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500 hover:text-gray-950 text-xs font-black transition-colors">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    <span>رصد و مدیریت</span>
+                    <span class="hidden sm:inline">رصد و مدیریت</span>
                     <span id="admin-alert-count" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-gray-950 font-mono text-[10px]">0</span>
                 </button>
                 <span id="sync-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-[11px] font-bold">
@@ -230,7 +230,7 @@
                 <button onclick="clearCurrentRoomChat()" class="p-2 rounded-xl bg-gray-900 border border-chat-border text-gray-400 hover:text-rose-400" title="پاک‌سازی پیام‌های این اتاق">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
-                <button onclick="leaveChatRoom()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-bold transition-colors">
+                <button onclick="leaveChatRoom()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-400 hover:bg-rose-500 hover:text-white text-xs font-bold transition-colors">
                     خروج
                 </button>
             </div>
@@ -242,10 +242,11 @@
             <!-- ستون راست: اتاق‌ها و پروفایل -->
             <aside id="rooms-sidebar" class="fixed inset-y-14 right-0 z-30 w-[274px] bg-chat-panel border-l border-chat-border flex flex-col justify-between transform translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 shrink-0">
                 <div class="p-3 space-y-3 overflow-y-auto">
-                    <div>
-                        <span class="text-[11px] font-bold text-gray-400 px-2 block mb-1.5">اتاق‌های گفت‌وگو</span>
-                        <div class="space-y-1" id="rooms-list"></div>
+                    <div class="flex items-center justify-between px-2">
+                        <span class="text-[11px] font-bold text-gray-400">اتاق‌های گفت‌وگو</span>
+                        <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-gray-400 hover:text-white text-xs">بستن ×</button>
                     </div>
+                    <div class="space-y-1" id="rooms-list"></div>
 
                     <!-- جایگاه تبلیغ ۱: بنر مربعی A-Ads ستون راست (250x250) -->
                     <div id="ad-slot-right" class="bg-gray-950/90 border border-chat-border rounded-xl p-1 text-center flex items-center justify-center">
@@ -258,7 +259,7 @@
                 </div>
 
                 <!-- پروفایل کاربر فعلی -->
-                <div class="p-3 bg-gray-950 border-t border-chat-border flex items-center justify-between gap-2">
+                <div class="p-3 bg-gray-950 border-t border-chat-border flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <div id="my-avatar" class="w-9 h-9 rounded-xl bg-sky-500 text-gray-950 font-black flex items-center justify-center shrink-0">ع</div>
                         <div class="min-w-0">
@@ -279,7 +280,7 @@
             <!-- ستون وسط: جست‌وجو، پیام پین‌شده، پیام‌ها و کادر ارسال -->
             <main class="flex-grow flex flex-col bg-[#090D16] min-w-0 relative">
                 <!-- جایگاه تبلیغ ۲: بنر افقی A-Ads بالای پیام‌ها (468x60) -->
-                <div class="px-4 pt-3">
+                <div class="px-3 sm:px-4 pt-3 shrink-0">
                     <div id="ad-slot-top" class="bg-chat-panel/80 border border-chat-border rounded-xl py-1.5 px-2 text-center min-h-[68px] flex items-center justify-center overflow-x-auto">
                         <!-- BEGIN AADS AD UNIT 2464898 -->
                         <div style="width: 468px;margin: auto;z-index: 99998;height: auto">
@@ -291,7 +292,7 @@
                 </div>
 
                 <!-- نوار جست‌وجو در اتاق -->
-                <div class="px-4 pt-2.5">
+                <div class="px-3 sm:px-4 pt-2.5 shrink-0">
                     <div class="relative">
                         <input type="text" id="room-search-input" oninput="renderMessages()" placeholder="جست‌وجو در پیام‌های این اتاق..."
                             class="w-full bg-chat-panel border border-chat-border rounded-xl pr-9 pl-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400">
@@ -300,7 +301,7 @@
                 </div>
 
                 <!-- بنر پیام پین‌شده -->
-                <div id="pinned-message-banner" class="hidden mx-4 mt-2 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 text-xs">
+                <div id="pinned-message-banner" class="hidden mx-3 sm:mx-4 mt-2 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 text-xs shrink-0">
                     <div class="min-w-0">
                         <span class="font-black text-amber-300 ml-1">📌 پیام پین‌شده:</span>
                         <span id="pinned-message-text" class="text-gray-200 break-words"></span>
@@ -309,7 +310,7 @@
                 </div>
 
                 <!-- لیست پیام‌ها -->
-                <div id="messages-container" onscroll="handleMessagesScroll()" class="flex-grow overflow-y-auto p-4 space-y-3"></div>
+                <div id="messages-container" onscroll="handleMessagesScroll()" class="flex-grow overflow-y-auto p-3 sm:p-4 space-y-3"></div>
 
                 <!-- دکمه سریع بازگشت به پایین صفحه -->
                 <button id="scroll-bottom-btn" onclick="scrollMessagesToBottom()" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-sky-500 text-gray-950 font-black text-xs shadow-lg hover:bg-sky-400 transition-all">
@@ -317,18 +318,18 @@
                 </button>
 
                 <!-- نمایش وضعیت ضبط ویس و تایپ -->
-                <div id="recording-banner" class="hidden px-4 pb-1 text-[11px] text-rose-400 flex items-center gap-2 font-bold">
+                <div id="recording-banner" class="hidden px-4 pb-1 text-[11px] text-rose-400 flex items-center gap-2 font-bold shrink-0">
                     <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
                     <span id="recording-timer-text">در حال ضبط ویس... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)</span>
                 </div>
 
-                <div id="typing-indicator" class="hidden px-4 pb-1 text-[11px] text-emerald-400 flex items-center gap-1.5">
+                <div id="typing-indicator" class="hidden px-4 pb-1 text-[11px] text-emerald-400 flex items-center gap-1.5 shrink-0">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce"></span>
                     <span id="typing-text">کاربری در حال تایپ است...</span>
                 </div>
 
                 <!-- نوار ریپلای -->
-                <div id="reply-bar" class="hidden mx-4 mb-1 px-3 py-2 rounded-xl bg-chat-card border-r-4 border-sky-400 flex items-center justify-between text-xs">
+                <div id="reply-bar" class="hidden mx-3 sm:mx-4 mb-1 px-3 py-2 rounded-xl bg-chat-card border-r-4 border-sky-400 flex items-center justify-between text-xs shrink-0">
                     <div class="truncate">
                         <span class="text-sky-400 font-bold" id="reply-to-user"></span>:
                         <span class="text-gray-300" id="reply-to-text"></span>
@@ -339,7 +340,7 @@
                 </div>
 
                 <!-- پنل ایموجی سریع -->
-                <div id="emoji-picker-bar" class="hidden mx-4 mb-2 p-2.5 rounded-xl bg-chat-panel border border-chat-border flex flex-wrap gap-2 text-lg">
+                <div id="emoji-picker-bar" class="hidden mx-3 sm:mx-4 mb-2 p-2.5 rounded-xl bg-chat-panel border border-chat-border flex flex-wrap gap-2 text-lg shrink-0">
                     <button type="button" onclick="insertEmoji('😀')" class="hover:scale-125 transition-transform">😀</button>
                     <button type="button" onclick="insertEmoji('😂')" class="hover:scale-125 transition-transform">😂</button>
                     <button type="button" onclick="insertEmoji('❤️')" class="hover:scale-125 transition-transform">❤️</button>
@@ -356,19 +357,19 @@
                 <input type="file" id="image-file-input" accept="image/*" class="hidden" onchange="handleImageFileSelected(event)">
 
                 <!-- فرم ارسال پیام -->
-                <form onsubmit="sendMessage(event)" class="p-3 sm:p-4 bg-chat-panel border-t border-chat-border flex items-center gap-2">
-                    <button type="button" onclick="toggleEmojiBar()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-amber-400 shrink-0" title="ایموجی">
+                <form onsubmit="sendMessage(event)" class="p-3 sm:p-4 bg-chat-panel border-t border-chat-border flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button type="button" onclick="toggleEmojiBar()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-amber-400 shrink-0" title="ایموجی">
                         <i data-lucide="smile" class="w-5 h-5"></i>
                     </button>
-                    <button type="button" onclick="triggerImageUpload()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال عکس از سیستم">
+                    <button type="button" onclick="triggerImageUpload()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال عکس از سیستم">
                         <i data-lucide="image" class="w-5 h-5"></i>
                     </button>
-                    <button type="button" id="voice-record-btn" onclick="toggleVoiceRecording()" class="p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-emerald-400 shrink-0" title="ضبط و ارسال ویس">
+                    <button type="button" id="voice-record-btn" onclick="toggleVoiceRecording()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-emerald-400 shrink-0" title="ضبط و ارسال ویس">
                         <i data-lucide="mic" class="w-5 h-5"></i>
                     </button>
                     <input type="text" id="message-input" oninput="handleTypingInput()" autocomplete="off" placeholder="پیام خود را بنویسید..."
-                        class="flex-grow bg-gray-950 border border-chat-border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
-                    <button type="submit" class="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-500 text-gray-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shrink-0 hover:opacity-95">
+                        class="flex-grow min-w-0 bg-gray-950 border border-chat-border rounded-xl px-3.5 sm:px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+                    <button type="submit" class="px-3.5 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-500 text-gray-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shrink-0 hover:opacity-95">
                         <span>ارسال</span>
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
@@ -454,6 +455,54 @@
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', icon: 'life-buoy' }
         ];
 
+        async function syncRoomSettingsToCloud(roomId = activeRoom) {
+            localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(blockedUsers));
+            localStorage.setItem(PROMOTED_STORAGE_KEY, JSON.stringify(promotedUsers));
+            localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedMessages));
+
+            try {
+                await supabase
+                    .from('room_settings')
+                    .upsert({
+                        room_id: roomId,
+                        pinned_text: pinnedMessages[roomId] || '',
+                        blocked_users: blockedUsers,
+                        promoted_users: promotedUsers
+                    }, { onConflict: 'room_id' });
+            } catch (e) {}
+        }
+
+        async function loadRoomSettingsFromCloud(roomId = activeRoom) {
+            try {
+                const { data, error } = await supabase
+                    .from('room_settings')
+                    .select('*')
+                    .eq('room_id', roomId)
+                    .maybeSingle();
+
+                if (!error && data) {
+                    if (typeof data.pinned_text === 'string') {
+                        if (data.pinned_text) pinnedMessages[roomId] = data.pinned_text;
+                        else delete pinnedMessages[roomId];
+                        localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedMessages));
+                    }
+                    if (Array.isArray(data.blocked_users)) {
+                        blockedUsers = data.blocked_users;
+                        localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(blockedUsers));
+                    }
+                    if (Array.isArray(data.promoted_users)) {
+                        promotedUsers = data.promoted_users;
+                        localStorage.setItem(PROMOTED_STORAGE_KEY, JSON.stringify(promotedUsers));
+                    }
+                    renderPinnedBanner();
+                    renderBlockedChips();
+                    renderAdminActiveUsers();
+                    renderOnlineUsers();
+                    renderMessages();
+                }
+            } catch (e) {}
+        }
+
         function isUserPromoted(username) {
             if (!username) return false;
             return promotedUsers.includes(username) || Number(userActivityCounts[username] || 0) >= 15;
@@ -534,6 +583,7 @@
                 name: nickname,
                 color: selectedColor,
                 status: 'online',
+                room: activeRoom,
                 isAdmin: adminMode
             };
             isAdmin = adminMode;
@@ -543,6 +593,7 @@
 
         async function enterChatUI() {
             isAdmin = Boolean(currentUser?.isAdmin || currentUser?.name === ADMIN_USERNAME);
+            currentUser.room = activeRoom;
             document.getElementById('join-screen').classList.add('hidden');
             const appEl = document.getElementById('chat-app');
             appEl.classList.remove('hidden');
@@ -559,6 +610,7 @@
 
             syncMyProfileUI();
             renderRooms();
+            await loadRoomSettingsFromCloud(activeRoom);
             renderPinnedBanner();
             await setupGlobalPresence();
             await setupAdminMonitorChannel();
@@ -607,6 +659,7 @@
 
         function renderBlockedChips() {
             const wrap = document.getElementById('blocked-users-chips');
+            if (!wrap) return;
             if (!blockedUsers.length) {
                 wrap.innerHTML = `<span class="text-[11px] text-gray-500">هیچ کاربری بلاک نشده است.</span>`;
                 return;
@@ -618,7 +671,7 @@
             `).join('');
         }
 
-        window.toggleBlockUser = function() {
+        window.toggleBlockUser = async function() {
             const input = document.getElementById('block-user-input');
             const name = input.value.trim();
             if (!name || name === ADMIN_USERNAME) return;
@@ -627,32 +680,33 @@
             } else {
                 blockedUsers.push(name);
             }
-            localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(blockedUsers));
             input.value = '';
             renderBlockedChips();
+            await syncRoomSettingsToCloud(activeRoom);
         };
 
-        window.unblockSpecificUser = function(name) {
+        window.unblockSpecificUser = async function(name) {
             blockedUsers = blockedUsers.filter(u => u !== name);
-            localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(blockedUsers));
             renderBlockedChips();
+            await syncRoomSettingsToCloud(activeRoom);
         };
 
-        window.togglePromoteUser = function(username) {
+        window.togglePromoteUser = async function(username) {
             if (!username) return;
             if (promotedUsers.includes(username)) {
                 promotedUsers = promotedUsers.filter(u => u !== username);
             } else {
                 promotedUsers.push(username);
             }
-            localStorage.setItem(PROMOTED_STORAGE_KEY, JSON.stringify(promotedUsers));
             renderAdminActiveUsers();
             renderOnlineUsers();
             renderMessages();
+            await syncRoomSettingsToCloud(activeRoom);
         };
 
         function renderAdminActiveUsers() {
             const box = document.getElementById('admin-active-users-list');
+            if (!box) return;
             const names = Array.from(new Set([
                 ...Object.keys(userActivityCounts),
                 ...promotedUsers,
@@ -689,6 +743,7 @@
             const modal = document.getElementById('admin-monitor-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            await loadRoomSettingsFromCloud(activeRoom);
             renderAdminLiveCopies();
             renderBlockedChips();
             renderAdminActiveUsers();
@@ -744,18 +799,18 @@
             `).join('');
         };
 
-        window.pinMessageText = function(text) {
+        window.pinMessageText = async function(text) {
             if (!isAdmin || !text) return;
             pinnedMessages[activeRoom] = text;
-            localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedMessages));
             renderPinnedBanner();
+            await syncRoomSettingsToCloud(activeRoom);
         };
 
-        window.unpinMessage = function() {
+        window.unpinMessage = async function() {
             if (!isAdmin) return;
             delete pinnedMessages[activeRoom];
-            localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify(pinnedMessages));
             renderPinnedBanner();
+            await syncRoomSettingsToCloud(activeRoom);
         };
 
         function renderPinnedBanner() {
@@ -840,10 +895,14 @@
             list.innerHTML = rooms.map(r => {
                 const isActive = activeRoom === r.id;
                 const unread = Number(unreadCounts[r.id] || 0);
+                const roomOnlineCount = Object.values(onlineUsersMap).filter(u => u.room === r.id).length;
                 return `<button onclick="switchRoom('${r.id}', '${r.name}', '${r.desc}')"
                     class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all ${isActive ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'text-gray-300 hover:bg-gray-900'}">
-                    <span class="flex items-center gap-2"><i data-lucide="${r.icon}" class="w-4 h-4"></i><span>${r.name}</span></span>
-                    ${unread > 0 && !isActive ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-gray-950 font-mono text-[10px]">${unread}</span>` : ''}
+                    <span class="flex items-center gap-2 truncate"><i data-lucide="${r.icon}" class="w-4 h-4 shrink-0"></i><span class="truncate">${r.name}</span></span>
+                    <span class="flex items-center gap-1.5 shrink-0">
+                        ${roomOnlineCount > 0 ? `<span class="text-[10px] font-mono text-emerald-400">${roomOnlineCount}●</span>` : ''}
+                        ${unread > 0 && !isActive ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-400 text-gray-950 font-mono text-[10px]">${unread}</span>` : ''}
+                    </span>
                 </button>`;
             }).join('');
             lucide.createIcons();
@@ -854,16 +913,25 @@
             return 'dm_' + encodeURIComponent(pair[0] + '__' + pair[1]);
         }
 
-        window.switchRoom = function(roomId, title, desc) {
+        window.switchRoom = async function(roomId, title, desc) {
             activeRoom = roomId;
+            if (currentUser) {
+                currentUser.room = roomId;
+                localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+                if (presenceChannel) {
+                    await presenceChannel.track(currentUser);
+                }
+            }
             unreadCounts[roomId] = 0;
             lastMessageCount = 0;
             document.getElementById('current-room-title').textContent = title.startsWith('@') ? title : `# ${title}`;
             document.getElementById('current-room-desc').textContent = desc;
             document.getElementById('typing-indicator').classList.add('hidden');
             document.getElementById('room-search-input').value = '';
+            document.getElementById('rooms-sidebar').classList.add('translate-x-full');
             cancelReply();
             renderRooms();
+            await loadRoomSettingsFromCloud(roomId);
             renderPinnedBanner();
             loadAndSubscribeRoom(roomId);
         };
@@ -952,6 +1020,7 @@
                     });
                     onlineUsersMap = parsed;
                     renderOnlineUsers();
+                    renderRooms();
                 })
                 .subscribe(async (status) => {
                     if (status === 'SUBSCRIBED') {
@@ -982,6 +1051,7 @@
             list.innerHTML = usersArray.map(u => {
                 const isMe = currentUser && u.id === currentUser.id;
                 const dotColor = u.status === 'busy' ? 'bg-amber-400' : (u.status === 'away' ? 'bg-gray-400' : 'bg-emerald-400');
+                const currentRoomName = rooms.find(r => r.id === u.room)?.name || (String(u.room || '').startsWith('dm_') ? 'خصوصی' : 'عمومی');
                 return `<div ${isMe ? '' : `onclick="openPrivateChat('${escapeHtml(u.name)}')"`}
                     class="flex items-center justify-between p-2 rounded-xl ${isMe ? 'bg-gray-900/60' : 'hover:bg-gray-900 cursor-pointer'} transition-colors">
                     <div class="flex items-center gap-2 min-w-0">
@@ -989,9 +1059,12 @@
                             <div class="w-8 h-8 rounded-xl ${u.color || 'bg-sky-500'} text-gray-950 font-black text-xs flex items-center justify-center">${(u.name || '?').charAt(0)}</div>
                             <span class="w-2.5 h-2.5 rounded-full ${dotColor} ring-2 ring-chat-panel absolute -bottom-0.5 -right-0.5"></span>
                         </div>
-                        <div class="min-w-0 flex items-center gap-1 flex-wrap">
-                            <span class="text-xs font-medium text-gray-200 truncate">${escapeHtml(u.name)} ${isMe ? '(شما)' : ''}</span>
-                            ${getUserBadgeHtml(u.name)}
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1 flex-wrap">
+                                <span class="text-xs font-medium text-gray-200 truncate">${escapeHtml(u.name)} ${isMe ? '(شما)' : ''}</span>
+                                ${getUserBadgeHtml(u.name)}
+                            </div>
+                            <span class="text-[10px] text-gray-500 block truncate">در ${escapeHtml(currentRoomName)}</span>
                         </div>
                     </div>
                     ${isMe ? '' : '<i data-lucide="message-square" class="w-3.5 h-3.5 text-gray-500 shrink-0"></i>'}
@@ -1017,7 +1090,7 @@
         };
 
         function renderReactionsHtml(msg) {
-            const emojis = ['👍', '❤️', '😂'];
+            const emojis = ['👍', '❤️', '😂', '🔥', '👏'];
             const rx = (msg.reactions && typeof msg.reactions === 'object') ? msg.reactions : {};
             return emojis.map(em => {
                 const count = Number(rx[em] || 0);
@@ -1099,7 +1172,7 @@
                 const isMine = currentUser && m.sender === currentUser.name;
                 const canDelete = isMine || isAdmin;
                 return `<div class="flex flex-col ${isMine ? 'items-start' : 'items-end'}">
-                    <div class="max-w-[85%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
+                    <div class="max-w-[88%] sm:max-w-[70%] bg-chat-panel border ${isMine ? 'border-sky-500/30' : 'border-chat-border'} rounded-2xl p-3.5 space-y-1.5 shadow">
                         <div class="flex items-center justify-between gap-4 text-[11px]">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="font-bold ${isMine ? 'text-sky-400' : 'text-emerald-400'} cursor-pointer" onclick="openPrivateChat('${escapeHtml(m.sender)}')">${escapeHtml(m.sender)}</span>
@@ -1110,8 +1183,8 @@
                         ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
                         ${m.audio ? `<audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>` : ''}
                         ${m.text ? `<p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(m.text)}</p>` : ''}
-                        <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50">
-                            <div class="flex items-center gap-1">${renderReactionsHtml(m)}</div>
+                        <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50 flex-wrap">
+                            <div class="flex items-center gap-1 flex-wrap">${renderReactionsHtml(m)}</div>
                             <div class="flex items-center gap-2">
                                 <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
                                 ${isAdmin && m.text ? `<button onclick="pinMessageText('${escapeHtml(m.text)}')" class="text-amber-300/90 hover:text-amber-200">پین</button>` : ''}
