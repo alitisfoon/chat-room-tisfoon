@@ -368,8 +368,11 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button onclick="toggleHideGeneralChat()" id="hide-general-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-amber-300 text-[11px] font-bold shrink-0" title="مخفی یا نمایش پیام‌های اتاق عمومی">
+                <button onclick="toggleHideGeneralChat()" id="hide-general-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-amber-300 text-[11px] font-bold shrink-0" title="مخفی یا نمایش چت عمومی">
                     مخفی‌سازی عمومی
+                </button>
+                <button onclick="toggleHideActiveRoomChat()" id="hide-room-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-rose-300 text-[11px] font-bold shrink-0" title="مخفی یا نمایش پیام‌های اتاق فعلی">
+                    مخفی‌سازی چت
                 </button>
                 <button onclick="toggleMediaOnlyFilter()" id="media-only-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-sky-300 text-[11px] font-bold shrink-0" title="نمایش فقط پیام‌های عکس و ویس">
                     فقط رسانه
@@ -501,7 +504,7 @@
 
                 <div id="recording-banner" class="hidden px-4 pb-1 text-[11px] text-rose-400 flex items-center gap-2 font-bold shrink-0">
                     <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
-                    <span id="recording-timer-text">در حال ضبط ویس... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)</span>
+                    <span id="recording-timer-text">در حال ضبط ویس کم‌حجم... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)</span>
                 </div>
 
                 <div id="typing-indicator" class="hidden px-4 pb-1 text-[11px] text-emerald-400 flex items-center gap-1.5 shrink-0">
@@ -541,10 +544,10 @@
                     <button type="button" onclick="toggleEmojiBar()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-amber-400 shrink-0" title="ایموجی">
                         <i data-lucide="smile" class="w-5 h-5"></i>
                     </button>
-                    <button type="button" onclick="triggerImageUpload()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال عکس از سیستم">
+                    <button type="button" onclick="triggerImageUpload()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال عکس فشرده و کم‌حجم">
                         <i data-lucide="image" class="w-5 h-5"></i>
                     </button>
-                    <button type="button" id="voice-record-btn" onclick="toggleVoiceRecording()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-emerald-400 shrink-0" title="ضبط و ارسال ویس">
+                    <button type="button" id="voice-record-btn" onclick="toggleVoiceRecording()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-emerald-400 shrink-0" title="ضبط و ارسال ویس کم‌حجم">
                         <i data-lucide="mic" class="w-5 h-5"></i>
                     </button>
                     <input type="text" id="message-input" oninput="handleTypingInput()" autocomplete="off" placeholder="پیام خود را بنویسید..."
@@ -599,6 +602,7 @@
         const SUGGESTIONS_STORAGE_KEY = 'tisfoon_topic_suggestions_v1';
         const LAST_SEEN_MSG_KEY = 'tisfoon_last_seen_msg_v1';
         const BANNED_WORDS = ['اسپم', 'تبلیغ رایگان', 'فحش', 'کلاهبرداری'];
+        const MAX_COMPRESSED_DATA_LENGTH = 480000;
 
         let selectedColor = 'bg-sky-500';
         let editSelectedColor = 'bg-sky-500';
@@ -628,6 +632,7 @@
         let soundEnabled = true;
         let mentionsOnlyMode = false;
         let hideGeneralChat = false;
+        let hideActiveRoomChat = false;
         let mediaOnlyFilter = false;
         let focusReadingMode = false;
         let realtimeChannel = null;
@@ -677,6 +682,16 @@
             btn.classList.toggle('bg-amber-500/20', hideGeneralChat);
             btn.classList.toggle('text-amber-300', hideGeneralChat);
             btn.classList.toggle('border-amber-500/40', hideGeneralChat);
+            renderMessages();
+        };
+
+        window.toggleHideActiveRoomChat = function() {
+            hideActiveRoomChat = !hideActiveRoomChat;
+            const btn = document.getElementById('hide-room-btn');
+            btn.textContent = hideActiveRoomChat ? 'نمایش چت' : 'مخفی‌سازی چت';
+            btn.classList.toggle('bg-rose-500/20', hideActiveRoomChat);
+            btn.classList.toggle('text-rose-300', hideActiveRoomChat);
+            btn.classList.toggle('border-rose-500/40', hideActiveRoomChat);
             renderMessages();
         };
 
@@ -790,6 +805,7 @@
 
         function shouldNotifyForMessage(msg, roomId) {
             if (!msg || !currentUser || msg.sender === currentUser.name) return false;
+            if (roomId === 'general' && hideGeneralChat) return false;
             const isPrivateOrConf = String(roomId || '').startsWith('dm_') || String(roomId || '').startsWith('conf_');
             const isMentioned = String(msg.text || '').includes(`@${currentUser.name}`);
             if (mentionsOnlyMode) {
@@ -1638,7 +1654,7 @@
             const list = document.getElementById('rooms-list');
             list.innerHTML = rooms.map(r => {
                 const isActive = activeRoom === r.id;
-                const unread = Number(unreadCounts[r.id] || 0);
+                const unread = (r.id === 'general' && hideGeneralChat) ? 0 : Number(unreadCounts[r.id] || 0);
                 const roomOnlineCount = Object.values(onlineUsersMap).filter(u => u.room === r.id).length;
                 const subLine = roomPolls[r.id]?.question ? `📊 ${roomPolls[r.id].question}` : r.vibe;
                 return `<button onclick="switchRoom('${r.id}', '${r.name}', '${r.desc}')"
@@ -1916,6 +1932,14 @@
 
         window.renderMessages = function() {
             const container = document.getElementById('messages-container');
+            if (hideActiveRoomChat) {
+                container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-rose-300/90 text-xs gap-2">
+                    <i data-lucide="eye-off" class="w-8 h-8 opacity-75"></i>
+                    <p>نمایش پیام‌های این اتاق مخفی شده است. برای مشاهده مجدد گزینه «نمایش چت» را در بالا بزنید.</p>
+                </div>`;
+                lucide.createIcons();
+                return;
+            }
             if (activeRoom === 'general' && hideGeneralChat) {
                 container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-amber-300/90 text-xs gap-2">
                     <i data-lucide="eye-off" class="w-8 h-8 opacity-75"></i>
@@ -2027,6 +2051,37 @@
             return BANNED_WORDS.some(word => lower.includes(word.toLowerCase()));
         }
 
+        function compressImageFile(file, maxWidth = 800, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        let dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        if (dataUrl.length > MAX_COMPRESSED_DATA_LENGTH) {
+                            dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+                        }
+                        resolve(dataUrl);
+                    };
+                    img.onerror = () => reject(new Error('image_load_error'));
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => reject(new Error('file_read_error'));
+                reader.readAsDataURL(file);
+            });
+        }
+
         window.sendMessage = async function(e, customImage = null, customAudio = null, customLabel = null) {
             if (e) e.preventDefault();
             if (!currentUser) return;
@@ -2072,7 +2127,7 @@
                     sender: currentUser.name,
                     room: activeRoom,
                     time,
-                    text: text || (customAudio ? 'ویس صوتی ارسال شد' : 'تصویر ارسال شد'),
+                    text: text || (customAudio ? 'ویس صوتی کم‌حجم ارسال شد' : 'تصویر فشرده ارسال شد'),
                     image: customImage || null,
                     audio: customAudio || null
                 });
@@ -2083,19 +2138,20 @@
             document.getElementById('image-file-input').click();
         };
 
-        window.handleImageFileSelected = function(e) {
+        window.handleImageFileSelected = async function(e) {
             const file = e.target.files?.[0];
             if (!file) return;
-            if (file.size > 1200000) {
-                alert('لطفاً عکسی با حجم کمتر از ۱.۲ مگابایت انتخاب کنید.');
-                e.target.value = '';
-                return;
+            try {
+                const compressedDataUrl = await compressImageFile(file, 800, 0.72);
+                if (compressedDataUrl.length > MAX_COMPRESSED_DATA_LENGTH) {
+                    alert('حجم تصویر پس از فشرده‌سازی همچنان بالا است؛ لطفاً تصویر کوچک‌تری انتخاب کنید.');
+                    e.target.value = '';
+                    return;
+                }
+                await sendMessage(null, compressedDataUrl, null, '');
+            } catch (err) {
+                alert('خطا در فشرده‌سازی یا خواندن تصویر.');
             }
-            const reader = new FileReader();
-            reader.onload = async () => {
-                await sendMessage(null, reader.result, null, '');
-            };
-            reader.readAsDataURL(file);
             e.target.value = '';
         };
 
@@ -2117,7 +2173,10 @@
                 }
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                    mediaRecorder = new MediaRecorder(stream);
+                    const recorderOptions = { audioBitsPerSecond: 24000 };
+                    mediaRecorder = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                        ? new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 24000 })
+                        : new MediaRecorder(stream, recorderOptions);
                     audioChunks = [];
                     mediaRecorder.ondataavailable = (ev) => {
                         if (ev.data.size > 0) audioChunks.push(ev.data);
@@ -2129,6 +2188,10 @@
                         const blob = new Blob(audioChunks, { type: 'audio/webm' });
                         const reader = new FileReader();
                         reader.onloadend = async () => {
+                            if (String(reader.result || '').length > MAX_COMPRESSED_DATA_LENGTH) {
+                                alert('حجم ویس ضبط‌شده زیاد است؛ لطفاً ویس کوتاه‌تری ضبط کنید.');
+                                return;
+                            }
                             await sendMessage(null, null, reader.result, 'پیام صوتی');
                         };
                         reader.readAsDataURL(blob);
@@ -2136,11 +2199,11 @@
                     mediaRecorder.start();
                     isRecordingVoice = true;
                     recordingSeconds = 0;
-                    timerText.textContent = `در حال ضبط ویس... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)`;
+                    timerText.textContent = `در حال ضبط ویس کم‌حجم... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)`;
                     banner.classList.remove('hidden');
                     recordingTimerInterval = setInterval(() => {
                         recordingSeconds += 1;
-                        timerText.textContent = `در حال ضبط ویس... ${formatRecordingTime(recordingSeconds)} (برای ارسال دوباره دکمه میکروفون را بزنید)`;
+                        timerText.textContent = `در حال ضبط ویس کم‌حجم... ${formatRecordingTime(recordingSeconds)} (برای ارسال دوباره دکمه میکروفون را بزنید)`;
                     }, 1000);
                     btn.classList.add('bg-rose-500/20', 'text-rose-400', 'animate-pulse');
                     btn.title = 'توقف و ارسال ویس';
@@ -2150,7 +2213,7 @@
             } else {
                 isRecordingVoice = false;
                 btn.classList.remove('bg-rose-500/20', 'text-rose-400', 'animate-pulse');
-                btn.title = 'ضبط و ارسال ویس';
+                btn.title = 'ضبط و ارسال ویس کم‌حجم';
                 if (mediaRecorder && mediaRecorder.state !== 'inactive') {
                     mediaRecorder.stop();
                 }
