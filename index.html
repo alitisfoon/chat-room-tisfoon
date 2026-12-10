@@ -354,7 +354,7 @@
 
     <!-- ==================== محیط اصلی چت‌روم ==================== -->
     <div id="chat-app" class="hidden flex-col h-full">
-        <header class="h-14 bg-chat-panel border-b border-chat-border px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+        <header class="h-14 bg-chat-panel border-b border-chat-border px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
             <div class="flex items-center gap-2.5 min-w-0">
                 <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-gray-900 text-gray-300 hover:text-white shrink-0" title="اتاق‌ها">
                     <i data-lucide="menu" class="w-5 h-5"></i>
@@ -368,6 +368,15 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button onclick="toggleHideGeneralChat()" id="hide-general-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-amber-300 text-[11px] font-bold shrink-0" title="مخفی یا نمایش پیام‌های اتاق عمومی">
+                    مخفی‌سازی عمومی
+                </button>
+                <button onclick="toggleMediaOnlyFilter()" id="media-only-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-sky-300 text-[11px] font-bold shrink-0" title="نمایش فقط پیام‌های عکس و ویس">
+                    فقط رسانه
+                </button>
+                <button onclick="toggleFocusReadingMode()" id="focus-mode-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-emerald-300 text-[11px] font-bold shrink-0" title="حالت تمرکز و جمع کردن نوارهای بالایی">
+                    تمرکز
+                </button>
                 <button id="admin-panel-btn" onclick="openAdminMonitor()" class="hidden items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500 hover:text-gray-950 text-xs font-black transition-colors">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">رصد و مدیریت</span>
@@ -449,7 +458,7 @@
             <!-- ستون وسط -->
             <main class="flex-grow flex flex-col bg-[#090D16] min-w-0 relative">
                 <!-- جایگاه تبلیغ ۲: بنر افقی A-Ads بالای پیام‌ها (468x60) -->
-                <div class="px-3 sm:px-4 pt-3 shrink-0">
+                <div id="top-ad-wrapper" class="px-3 sm:px-4 pt-3 shrink-0">
                     <div id="ad-slot-top" class="bg-chat-panel/80 border border-chat-border rounded-xl py-1.5 px-2 text-center min-h-[68px] flex items-center justify-center overflow-x-auto">
                         <!-- BEGIN AADS AD UNIT 2464898 -->
                         <div style="width: 468px;margin: auto;z-index: 99998;height: auto">
@@ -460,7 +469,7 @@
                     </div>
                 </div>
 
-                <div class="px-3 sm:px-4 pt-2.5 shrink-0">
+                <div id="top-search-wrapper" class="px-3 sm:px-4 pt-2.5 shrink-0">
                     <div class="relative">
                         <input type="text" id="room-search-input" oninput="renderMessages()" placeholder="جست‌وجو در پیام‌های این اتاق..."
                             class="w-full bg-chat-panel border border-chat-border rounded-xl pr-9 pl-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400">
@@ -618,6 +627,9 @@
         let lastMessageCount = 0;
         let soundEnabled = true;
         let mentionsOnlyMode = false;
+        let hideGeneralChat = false;
+        let mediaOnlyFilter = false;
+        let focusReadingMode = false;
         let realtimeChannel = null;
         let presenceChannel = null;
         let adminMonitorChannel = null;
@@ -657,6 +669,37 @@
             }
             return valid;
         }
+
+        window.toggleHideGeneralChat = function() {
+            hideGeneralChat = !hideGeneralChat;
+            const btn = document.getElementById('hide-general-btn');
+            btn.textContent = hideGeneralChat ? 'نمایش عمومی' : 'مخفی‌سازی عمومی';
+            btn.classList.toggle('bg-amber-500/20', hideGeneralChat);
+            btn.classList.toggle('text-amber-300', hideGeneralChat);
+            btn.classList.toggle('border-amber-500/40', hideGeneralChat);
+            renderMessages();
+        };
+
+        window.toggleMediaOnlyFilter = function() {
+            mediaOnlyFilter = !mediaOnlyFilter;
+            const btn = document.getElementById('media-only-btn');
+            btn.classList.toggle('bg-sky-500/20', mediaOnlyFilter);
+            btn.classList.toggle('text-sky-300', mediaOnlyFilter);
+            btn.classList.toggle('border-sky-500/40', mediaOnlyFilter);
+            renderMessages();
+        };
+
+        window.toggleFocusReadingMode = function() {
+            focusReadingMode = !focusReadingMode;
+            const btn = document.getElementById('focus-mode-btn');
+            const topAd = document.getElementById('top-ad-wrapper');
+            const topSearch = document.getElementById('top-search-wrapper');
+            btn.classList.toggle('bg-emerald-500/20', focusReadingMode);
+            btn.classList.toggle('text-emerald-300', focusReadingMode);
+            btn.classList.toggle('border-emerald-500/40', focusReadingMode);
+            if (topAd) topAd.classList.toggle('hidden', focusReadingMode);
+            if (topSearch) topSearch.classList.toggle('hidden', focusReadingMode);
+        };
 
         function markRoomMessagesAsSeen(roomId, messagesList) {
             if (!Array.isArray(messagesList) || !messagesList.length) return;
@@ -1873,18 +1916,34 @@
 
         window.renderMessages = function() {
             const container = document.getElementById('messages-container');
+            if (activeRoom === 'general' && hideGeneralChat) {
+                container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-amber-300/90 text-xs gap-2">
+                    <i data-lucide="eye-off" class="w-8 h-8 opacity-75"></i>
+                    <p>نمایش پیام‌های اتاق عمومی مخفی شده است. برای مشاهده مجدد گزینه «نمایش عمومی» را در بالا بزنید.</p>
+                </div>`;
+                lucide.createIcons();
+                return;
+            }
+
             const query = (document.getElementById('room-search-input')?.value || '').trim().toLowerCase();
-            const list = query
-                ? currentRoomMessages.filter(m =>
+            let list = currentRoomMessages;
+            if (mediaOnlyFilter) {
+                list = list.filter(m => Boolean(m.image || m.audio));
+            }
+            if (query) {
+                list = list.filter(m =>
                     String(m.text || '').toLowerCase().includes(query) ||
                     String(m.sender || '').toLowerCase().includes(query)
-                )
-                : currentRoomMessages;
+                );
+            }
 
             if (!list.length) {
+                const emptyText = mediaOnlyFilter
+                    ? 'پیام عکس یا ویسی در این فیلتر پیدا نشد.'
+                    : (query ? 'پیامی با این عبارت پیدا نشد.' : 'هنوز پیامی در این اتاق ارسال نشده است. اولین پیام را بفرستید!');
                 container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-gray-500 text-xs gap-2">
                     <i data-lucide="message-circle" class="w-8 h-8 opacity-40"></i>
-                    <p>${query ? 'پیامی با این عبارت پیدا نشد.' : 'هنوز پیامی در این اتاق ارسال نشده است. اولین پیام را بفرستید!'}</p>
+                    <p>${emptyText}</p>
                 </div>`;
                 lucide.createIcons();
                 return;
@@ -1899,7 +1958,7 @@
                 const canDelete = isMine || adminOk;
                 const canEdit = Boolean(isMine && m.text);
                 const senderBio = Object.values(onlineUsersMap).find(u => u.name === m.sender)?.bio || (isMine ? currentUser.bio : '');
-                const isUnreadNew = !query && prevSeenId > 0 && Number(m.id || 0) > prevSeenId && !isMine && !unreadMarkerInserted;
+                const isUnreadNew = !query && !mediaOnlyFilter && prevSeenId > 0 && Number(m.id || 0) > prevSeenId && !isMine && !unreadMarkerInserted;
                 if (isUnreadNew) unreadMarkerInserted = true;
 
                 const dividerHtml = isUnreadNew ? `
@@ -1937,7 +1996,7 @@
                 </div>`;
             }).join('');
 
-            if (!query) {
+            if (!query && !mediaOnlyFilter) {
                 container.scrollTop = container.scrollHeight;
                 document.getElementById('scroll-bottom-btn').classList.add('hidden');
                 markRoomMessagesAsSeen(activeRoom, currentRoomMessages);
