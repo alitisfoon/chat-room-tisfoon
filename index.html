@@ -441,7 +441,6 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <!-- دکمه تماس تصویری خصوصی: فقط زمانی که وارد اتاق خصوصی dm_ شوید نمایش داده می‌شود -->
                 <button id="private-cam-call-btn" onclick="startPrivateCameraCall()"
                     class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500 hover:text-gray-950 text-[11px] font-black shrink-0 transition-colors"
                     title="تماس تصویری با دوربین در این چت خصوصی">
@@ -500,7 +499,7 @@
 
         <div class="flex-grow flex overflow-hidden relative">
 
-            <!-- ستون راست: اتاق‌ها و پروفایل -->
+            <!-- ستون راست: اتاق‌ها، چت‌های خصوصی/کنفرانس و پروفایل -->
             <aside id="rooms-sidebar" class="fixed inset-y-14 right-0 z-30 w-[274px] bg-chat-panel border-l border-chat-border flex flex-col justify-between transform translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 shrink-0">
                 <div class="p-3 space-y-3 overflow-y-auto">
                     <div class="flex items-center justify-between px-2">
@@ -508,6 +507,14 @@
                         <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-gray-400 hover:text-white text-xs">بستن ×</button>
                     </div>
                     <div class="space-y-1" id="rooms-list"></div>
+
+                    <div id="recent-dms-section" class="hidden pt-2 border-t border-chat-border space-y-1.5">
+                        <div class="flex items-center justify-between px-2">
+                            <span class="text-[11px] font-bold text-sky-300">خصوصی و کنفرانس‌ها</span>
+                            <span id="recent-dms-count" class="text-[10px] font-mono text-gray-500">0</span>
+                        </div>
+                        <div id="recent-dms-list" class="space-y-1"></div>
+                    </div>
 
                     <!-- جایگاه تبلیغ ۱: بنر مربعی A-Ads ستون راست (250x250) -->
                     <div id="ad-slot-right" class="bg-gray-950/90 border border-chat-border rounded-xl p-1 text-center flex items-center justify-center">
@@ -688,6 +695,7 @@
         const CALM_STORAGE_KEY = 'tisfoon_calm_rooms_v1';
         const SUGGESTIONS_STORAGE_KEY = 'tisfoon_topic_suggestions_v1';
         const LAST_SEEN_MSG_KEY = 'tisfoon_last_seen_msg_v1';
+        const RECENT_DMS_STORAGE_KEY = 'tisfoon_recent_dms_v1';
         const BANNED_WORDS = ['اسپم', 'تبلیغ رایگان', 'فحش', 'کلاهبرداری'];
         const MAX_COMPRESSED_DATA_LENGTH = 480000;
         const MAX_AUDIO_FILE_BYTES = 360000;
@@ -719,6 +727,7 @@
         let calmRooms = JSON.parse(localStorage.getItem(CALM_STORAGE_KEY) || '{"romance":true,"over40":true}');
         let topicSuggestions = JSON.parse(localStorage.getItem(SUGGESTIONS_STORAGE_KEY) || '[]');
         let lastSeenMsgByRoom = JSON.parse(localStorage.getItem(LAST_SEEN_MSG_KEY) || '{}');
+        let recentPrivateChats = JSON.parse(localStorage.getItem(RECENT_DMS_STORAGE_KEY) || '[]');
         let unreadCounts = {};
         let onlineUsersMap = {};
         let adminLiveEvents = [];
@@ -757,6 +766,62 @@
             { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌ها و معرفی بازی', vibe: 'بازی، سرگرمی و هماهنگی', icon: 'gamepad-2' },
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', vibe: 'راهنمایی و ارتباط با مدیریت', icon: 'life-buoy' }
         ];
+
+        function recordRecentPrivateOrConf(roomId, title, desc) {
+            const idStr = String(roomId || '');
+            if (!idStr.startsWith('dm_') && !idStr.startsWith('conf_')) return;
+            const cleanTitle = String(title || idStr).replace(/^@\s*/, '').trim() || idStr;
+            recentPrivateChats = [
+                { id: idStr, title: cleanTitle, desc: desc || 'گفت‌وگوی خصوصی' },
+                ...recentPrivateChats.filter(item => item.id !== idStr)
+            ].slice(0, 8);
+            localStorage.setItem(RECENT_DMS_STORAGE_KEY, JSON.stringify(recentPrivateChats));
+            renderRecentPrivateChats();
+        }
+
+        window.removeRecentPrivateChat = function(event, roomId) {
+            event.stopPropagation();
+            recentPrivateChats = recentPrivateChats.filter(item => item.id !== roomId);
+            localStorage.setItem(RECENT_DMS_STORAGE_KEY, JSON.stringify(recentPrivateChats));
+            renderRecentPrivateChats();
+        };
+
+        window.openRecentPrivateChat = function(roomId) {
+            const item = recentPrivateChats.find(x => x.id === roomId);
+            if (!item) return;
+            const displayTitle = item.id.startsWith('dm_') ? `@ ${item.title}` : item.title;
+            switchRoom(item.id, displayTitle, item.desc || 'گفت‌وگوی خصوصی');
+        };
+
+        function renderRecentPrivateChats() {
+            const section = document.getElementById('recent-dms-section');
+            const list = document.getElementById('recent-dms-list');
+            const badge = document.getElementById('recent-dms-count');
+            if (!section || !list || !badge) return;
+
+            if (!recentPrivateChats.length) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            badge.textContent = recentPrivateChats.length;
+            list.innerHTML = recentPrivateChats.map(item => {
+                const isActive = activeRoom === item.id;
+                const isConf = item.id.startsWith('conf_');
+                return `
+                    <div onclick="openRecentPrivateChat('${escapeHtml(item.id)}')"
+                        class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs cursor-pointer transition-colors ${isActive ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold' : 'text-gray-300 hover:bg-gray-900'}">
+                        <span class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="${isConf ? 'users' : 'message-square'}" class="w-3.5 h-3.5 shrink-0 text-sky-400"></i>
+                            <span class="truncate">${escapeHtml(item.title)}</span>
+                        </span>
+                        <button type="button" onclick="removeRecentPrivateChat(event, '${escapeHtml(item.id)}')" class="text-gray-500 hover:text-rose-400 px-1 text-[11px]" title="حذف از لیست">×</button>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
 
         function isPrivateDmRoom(roomId = activeRoom) {
             return String(roomId || '').startsWith('dm_');
@@ -1734,6 +1799,7 @@
 
             syncMyProfileUI();
             renderRooms();
+            renderRecentPrivateChats();
             syncPrivateVideoButtonVisibility();
             await loadRoomSettingsFromCloud(activeRoom);
             renderPinnedBanner();
@@ -2109,6 +2175,7 @@
                     await presenceChannel.track(currentUser);
                 }
             }
+            recordRecentPrivateOrConf(roomId, title, desc);
             unreadCounts[roomId] = 0;
             lastMessageCount = 0;
             document.getElementById('current-room-title').textContent = activeRoomTitle;
@@ -2119,6 +2186,7 @@
             cancelReply();
             syncPrivateVideoButtonVisibility();
             renderRooms();
+            renderRecentPrivateChats();
             await loadRoomSettingsFromCloud(roomId);
             renderPinnedBanner();
             renderRoomPoll();
