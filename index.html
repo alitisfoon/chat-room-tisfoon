@@ -234,7 +234,7 @@
     </div>
 
     <!-- ==================== پنجره ویرایش سریع پروفایل ==================== -->
-    <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div id="profile-modal" onclick="if(event.target===this) closeProfileModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
         <div class="w-full max-w-sm bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-chat-border pb-3">
                 <h3 class="text-sm font-black text-white">ویرایش پروفایل کاربری</h3>
@@ -269,7 +269,7 @@
     </div>
 
     <!-- ==================== پنل رصد زنده، بلاک، نظرسنجی و ارتقای کاربران (فقط برای مدیر) ==================== -->
-    <div id="admin-monitor-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+    <div id="admin-monitor-modal" onclick="if(event.target===this) closeAdminMonitor()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
         <div class="w-full max-w-5xl max-h-[90vh] bg-chat-panel border border-amber-500/40 rounded-2xl flex flex-col overflow-hidden shadow-2xl">
             <div class="px-5 py-3.5 bg-gray-950 border-b border-chat-border flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
@@ -809,6 +809,15 @@
             input.value = `${prefix}@${username} `;
             input.focus();
             handleTypingInput();
+        };
+
+        window.copyMessageText = function(msgId) {
+            const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
+            if (!msg) return;
+            const rawText = String(msg.text || '').replace(/^\(پاسخ به [^:]+: [^)]+\)\s*/, '').replace(/\s*\(ویرایش‌شده\)$/, '');
+            const toCopy = rawText || (msg.image ? 'تصویر ارسالی' : (msg.audio ? 'ویس صوتی' : ''));
+            if (!toCopy) return;
+            navigator.clipboard?.writeText(toCopy);
         };
 
         function shouldNotifyForMessage(msg, roomId) {
@@ -1382,7 +1391,7 @@
                         <span class="font-bold text-amber-300">${escapeHtml(ev.sender)}</span>
                         <span class="text-gray-400 font-mono">${escapeHtml(ev.room)} • ${escapeHtml(ev.time)}</span>
                     </div>
-                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: ${escapeHtml(mediaSize)}</p>` : ''}
+                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: <span dir="ltr">${escapeHtml(mediaSize)}</span></p>` : ''}
                     ${ev.text ? `<p class="text-gray-200">${escapeHtml(ev.text)}</p>` : ''}
                     ${ev.image ? `<img src="${ev.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
                     ${ev.audio ? `<audio controls src="${ev.audio}" class="w-full h-8 mt-1"></audio>` : ''}
@@ -1552,7 +1561,7 @@
                             <button onclick="deleteMessageById('${m.id}')" class="text-rose-400 hover:underline">حذف</button>
                         </div>
                     </div>
-                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: ${escapeHtml(mediaSize)}</p>` : ''}
+                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: <span dir="ltr">${escapeHtml(mediaSize)}</span></p>` : ''}
                     ${m.text ? `<p class="text-gray-200">${escapeHtml(m.text)}</p>` : ''}
                     ${m.image ? `<img src="${m.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
                     ${m.audio ? `<audio controls src="${m.audio}" class="w-full h-8 mt-1"></audio>` : ''}
@@ -1770,12 +1779,14 @@
                     if (!payload || !currentUser || payload.sender === currentUser.name) return;
                     const indicator = document.getElementById('typing-indicator');
                     const textEl = document.getElementById('typing-text');
-                    textEl.textContent = `${payload.sender} در حال تایپ است...`;
+                    textEl.textContent = payload.recording
+                        ? `${payload.sender} در حال ضبط ویس است...`
+                        : `${payload.sender} در حال تایپ است...`;
                     indicator.classList.remove('hidden');
                     clearTimeout(typingHideTimer);
                     typingHideTimer = setTimeout(() => {
                         indicator.classList.add('hidden');
-                    }, 2200);
+                    }, 2400);
                 })
                 .subscribe();
 
@@ -1817,15 +1828,15 @@
                 });
         }
 
-        window.handleTypingInput = function() {
+        window.handleTypingInput = function(recording = false) {
             if (!realtimeChannel || !currentUser) return;
             const now = Date.now();
-            if (now - lastTypingBroadcast < 1200) return;
+            if (!recording && now - lastTypingBroadcast < 1200) return;
             lastTypingBroadcast = now;
             realtimeChannel.send({
                 type: 'broadcast',
                 event: 'typing',
-                payload: { sender: currentUser.name }
+                payload: { sender: currentUser.name, recording: Boolean(recording) }
             });
         };
 
@@ -2020,13 +2031,14 @@
                             </div>
                             <span class="text-gray-500 font-mono">${escapeHtml(m.time || '')}</span>
                         </div>
-                        ${m.image ? `<div class="space-y-1"><img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">${imgSize ? `<span class="inline-block text-[10px] font-mono text-sky-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم تصویر: ${escapeHtml(imgSize)}</span>` : ''}</div>` : ''}
-                        ${m.audio ? `<div class="space-y-1"><audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>${audioSize ? `<span class="inline-block text-[10px] font-mono text-emerald-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم ویس: ${escapeHtml(audioSize)}</span>` : ''}</div>` : ''}
+                        ${m.image ? `<div class="space-y-1"><img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">${imgSize ? `<span class="inline-block text-[10px] font-mono text-sky-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم تصویر: <span dir="ltr">${escapeHtml(imgSize)}</span></span>` : ''}</div>` : ''}
+                        ${m.audio ? `<div class="space-y-1"><audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>${audioSize ? `<span class="inline-block text-[10px] font-mono text-emerald-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم ویس: <span dir="ltr">${escapeHtml(audioSize)}</span></span>` : ''}</div>` : ''}
                         ${m.text ? formatMessageBodyHtml(m.text) : ''}
                         <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50 flex-wrap">
                             <div class="flex items-center gap-1 flex-wrap">${renderReactionsHtml(m)}</div>
                             <div class="flex items-center gap-2">
                                 <button onclick="setReplyById('${m.id}')" class="hover:text-white">پاسخ</button>
+                                <button onclick="copyMessageText('${m.id}')" class="hover:text-emerald-300">کپی</button>
                                 ${isMine ? '' : `<button onclick="quickMentionUser('${escapeHtml(m.sender)}')" class="text-purple-300/90 hover:text-purple-200 font-mono">@</button>`}
                                 ${canEdit ? `<button onclick="openEditMessageModal('${m.id}')" class="text-sky-300/90 hover:text-sky-200">ویرایش</button>` : ''}
                                 ${adminOk && m.text ? `<button onclick="pinMessageText('${escapeHtml(m.text)}')" class="text-amber-300/90 hover:text-amber-200">پین</button>` : ''}
@@ -2218,9 +2230,11 @@
                     recordingSeconds = 0;
                     timerText.textContent = `در حال ضبط ویس کم‌حجم... 00:00 (برای ارسال دوباره دکمه میکروفون را بزنید)`;
                     banner.classList.remove('hidden');
+                    handleTypingInput(true);
                     recordingTimerInterval = setInterval(() => {
                         recordingSeconds += 1;
                         timerText.textContent = `در حال ضبط ویس کم‌حجم... ${formatRecordingTime(recordingSeconds)} (برای ارسال دوباره دکمه میکروفون را بزنید)`;
+                        handleTypingInput(true);
                     }, 1000);
                     btn.classList.add('bg-rose-500/20', 'text-rose-400', 'animate-pulse');
                     btn.title = 'توقف و ارسال ویس';
@@ -2240,7 +2254,8 @@
         window.setReplyById = function(msgId) {
             const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
             if (!msg) return;
-            const cleanText = String(msg.text || 'فایل پیوست').replace(/\s*\(ویرایش‌شده\)$/, '');
+            const fallbackLabel = msg.audio ? 'ویس صوتی' : (msg.image ? 'تصویر ارسالی' : 'فایل پیوست');
+            const cleanText = String(msg.text || fallbackLabel).replace(/\s*\(ویرایش‌شده\)$/, '');
             replyTarget = { sender: msg.sender, text: cleanText.slice(0, 50) };
             document.getElementById('reply-to-user').textContent = msg.sender;
             document.getElementById('reply-to-text').textContent = replyTarget.text;
@@ -2286,6 +2301,17 @@
             btn.classList.toggle('text-sky-400', soundEnabled);
             btn.classList.toggle('text-gray-500', !soundEnabled);
         };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeUserActionModal();
+                closeTopicSuggestModal();
+                closeEditMessageModal();
+                closeConferenceModal();
+                closeProfileModal();
+                closeAdminMonitor();
+            }
+        });
 
         function escapeHtml(str) {
             return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
