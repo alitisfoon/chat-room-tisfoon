@@ -117,6 +117,48 @@
         </div>
     </section>
 
+    <!-- ==================== پنجره تماس تصویری با دوربین (فقط در چت خصوصی) ==================== -->
+    <div id="private-video-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-chat-panel border border-emerald-500/40 rounded-2xl p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-chat-border pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <h3 id="video-call-peer-title" class="text-sm font-black text-white">تماس تصویری خصوصی</h3>
+                </div>
+                <span id="video-call-status-text" class="text-[11px] text-emerald-300 font-bold">در حال آماده‌سازی دوربین...</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-gray-950 p-3 rounded-xl border border-chat-border">
+                <div class="relative aspect-video bg-gray-900 rounded-xl overflow-hidden border border-chat-border flex items-center justify-center">
+                    <video id="remote-video-player" autoplay playsinline class="w-full h-full object-cover"></video>
+                    <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-[10px] text-emerald-300 font-bold">دوربین طرف مقابل</span>
+                </div>
+                <div class="relative aspect-video bg-gray-900 rounded-xl overflow-hidden border border-sky-500/30 flex items-center justify-center">
+                    <video id="local-video-player" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+                    <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-[10px] text-sky-300 font-bold">دوربین شما</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-center gap-2.5 pt-1 flex-wrap">
+                <button type="button" onclick="toggleLocalCamera()" id="toggle-cam-btn"
+                    class="px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-sky-300 text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="video" class="w-4 h-4"></i>
+                    <span>قطع/وصل دوربین</span>
+                </button>
+                <button type="button" onclick="toggleLocalMic()" id="toggle-mic-btn"
+                    class="px-3.5 py-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="mic" class="w-4 h-4"></i>
+                    <span>بی‌صدا/باصدا</span>
+                </button>
+                <button type="button" onclick="hangupPrivateVideoCall(true)"
+                    class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-black flex items-center gap-1.5">
+                    <i data-lucide="phone-off" class="w-4 h-4"></i>
+                    <span>قطع تماس تصویری</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== پنجره ارسال لینک وب ==================== -->
     <div id="web-link-modal" onclick="if(event.target===this) closeWebLinkModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs items-center justify-center p-4">
         <div class="w-full max-w-md bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
@@ -399,6 +441,13 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- دکمه تماس تصویری خصوصی: فقط زمانی که وارد اتاق خصوصی dm_ شوید نمایش داده می‌شود -->
+                <button id="private-cam-call-btn" onclick="startPrivateCameraCall()"
+                    class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500 hover:text-gray-950 text-[11px] font-black shrink-0 transition-colors"
+                    title="تماس تصویری با دوربین در این چت خصوصی">
+                    <i data-lucide="video" class="w-4 h-4"></i>
+                    <span>تماس دوربین</span>
+                </button>
                 <button onclick="toggleHideGeneralChat()" id="hide-general-btn" class="px-2.5 py-1.5 rounded-xl bg-gray-900 border border-chat-border text-gray-300 hover:text-amber-300 text-[11px] font-bold shrink-0" title="مخفی یا نمایش چت عمومی">
                     مخفی‌سازی عمومی
                 </button>
@@ -643,6 +692,13 @@
         const MAX_COMPRESSED_DATA_LENGTH = 480000;
         const MAX_AUDIO_FILE_BYTES = 360000;
 
+        const RTC_CONFIG = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+        };
+
         let selectedColor = 'bg-sky-500';
         let editSelectedColor = 'bg-sky-500';
         let currentUser = null;
@@ -687,6 +743,11 @@
         let recordingSeconds = 0;
         let recordingTimerInterval = null;
 
+        let rtcPeerConnection = null;
+        let localCameraStream = null;
+        let isCameraEnabled = true;
+        let isMicEnabled = true;
+
         const rooms = [
             { id: 'general', name: 'اتاق عمومی', desc: 'گفت‌وگوی زنده بین همه کاربران', vibe: 'گفت‌وگوی عمومی و پرانرژی', icon: 'hash' },
             { id: 'romance', name: 'عاشقانه‌ها', desc: 'دل‌نوشته، شعر و گفت‌وگوی صمیمی', vibe: 'فضای صمیمی و دل‌نوشته', icon: 'heart' },
@@ -696,6 +757,209 @@
             { id: 'gaming', name: 'گیم و سرگرمی', desc: 'هماهنگی بازی‌ها و معرفی بازی', vibe: 'بازی، سرگرمی و هماهنگی', icon: 'gamepad-2' },
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', vibe: 'راهنمایی و ارتباط با مدیریت', icon: 'life-buoy' }
         ];
+
+        function isPrivateDmRoom(roomId = activeRoom) {
+            return String(roomId || '').startsWith('dm_');
+        }
+
+        function syncPrivateVideoButtonVisibility() {
+            const btn = document.getElementById('private-cam-call-btn');
+            if (!btn) return;
+            if (isPrivateDmRoom(activeRoom)) {
+                btn.classList.remove('hidden');
+                btn.classList.add('inline-flex');
+            } else {
+                btn.classList.add('hidden');
+                btn.classList.remove('inline-flex');
+                hangupPrivateVideoCall(false);
+            }
+        }
+
+        function setVideoCallStatus(text) {
+            const el = document.getElementById('video-call-status-text');
+            if (el) el.textContent = text;
+        }
+
+        function openVideoCallModalUi(label) {
+            const modal = document.getElementById('private-video-modal');
+            const titleEl = document.getElementById('video-call-peer-title');
+            if (titleEl) titleEl.textContent = `تماس تصویری خصوصی (${label || activeRoomTitle})`;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        async function ensureLocalCameraAndMic() {
+            if (localCameraStream) return localCameraStream;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error('no_media_devices');
+            }
+            localCameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                audio: true
+            });
+            const localVideo = document.getElementById('local-video-player');
+            if (localVideo) {
+                localVideo.srcObject = localCameraStream;
+            }
+            isCameraEnabled = true;
+            isMicEnabled = true;
+            return localCameraStream;
+        }
+
+        function createPeerConnectionForPrivateRoom() {
+            if (rtcPeerConnection) {
+                rtcPeerConnection.close();
+                rtcPeerConnection = null;
+            }
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+
+            if (localCameraStream) {
+                localCameraStream.getTracks().forEach(track => {
+                    pc.addTrack(track, localCameraStream);
+                });
+            }
+
+            pc.ontrack = (event) => {
+                const remoteVideo = document.getElementById('remote-video-player');
+                if (remoteVideo && event.streams && event.streams[0]) {
+                    remoteVideo.srcObject = event.streams[0];
+                    setVideoCallStatus('متصل شد • دوربین فعال است');
+                }
+            };
+
+            pc.onicecandidate = async (event) => {
+                if (event.candidate && realtimeChannel && currentUser && isPrivateDmRoom(activeRoom)) {
+                    await realtimeChannel.send({
+                        type: 'broadcast',
+                        event: 'webrtc_signal',
+                        payload: {
+                            from: currentUser.name,
+                            type: 'ice',
+                            candidate: event.candidate
+                        }
+                    });
+                }
+            };
+
+            rtcPeerConnection = pc;
+            return pc;
+        }
+
+        window.startPrivateCameraCall = async function() {
+            if (!isPrivateDmRoom(activeRoom)) {
+                alert('تماس تصویری با دوربین فقط در بخش چت خصوصی فعال است.');
+                return;
+            }
+            if (!currentUser || !realtimeChannel) return;
+
+            try {
+                openVideoCallModalUi(activeRoomTitle);
+                setVideoCallStatus('در حال روشن کردن دوربین...');
+                await ensureLocalCameraAndMic();
+                const pc = createPeerConnectionForPrivateRoom();
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+
+                await realtimeChannel.send({
+                    type: 'broadcast',
+                    event: 'webrtc_signal',
+                    payload: {
+                        from: currentUser.name,
+                        type: 'offer',
+                        sdp: offer
+                    }
+                });
+                setVideoCallStatus('درخواست تماس تصویری ارسال شد...');
+            } catch (err) {
+                setVideoCallStatus('دسترسی به دوربین/میکروفون برقرار نشد');
+                alert('امکان دسترسی به دوربین یا میکروفون وجود ندارد یا مجوز داده نشده است.');
+            }
+        };
+
+        async function handleIncomingWebRtcSignal(payload) {
+            if (!payload || !currentUser || payload.from === currentUser.name) return;
+            if (!isPrivateDmRoom(activeRoom)) return;
+
+            if (payload.type === 'offer' && payload.sdp) {
+                try {
+                    openVideoCallModalUi(payload.from);
+                    setVideoCallStatus(`${payload.from} درخواست تماس تصویری داده است...`);
+                    await ensureLocalCameraAndMic();
+                    const pc = createPeerConnectionForPrivateRoom();
+                    await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+
+                    await realtimeChannel.send({
+                        type: 'broadcast',
+                        event: 'webrtc_signal',
+                        payload: {
+                            from: currentUser.name,
+                            type: 'answer',
+                            sdp: answer
+                        }
+                    });
+                    setVideoCallStatus('در حال برقراری تصویر...');
+                } catch (e) {
+                    setVideoCallStatus('خطا در پاسخ به تماس تصویری');
+                }
+            } else if (payload.type === 'answer' && payload.sdp && rtcPeerConnection) {
+                await rtcPeerConnection.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+                setVideoCallStatus('متصل شد');
+            } else if (payload.type === 'ice' && payload.candidate && rtcPeerConnection) {
+                try {
+                    await rtcPeerConnection.addIceCandidate(new RTCIceCandidate(payload.candidate));
+                } catch (e) {}
+            } else if (payload.type === 'hangup') {
+                hangupPrivateVideoCall(false);
+            }
+        }
+
+        window.toggleLocalCamera = function() {
+            if (!localCameraStream) return;
+            const videoTracks = localCameraStream.getVideoTracks();
+            if (!videoTracks.length) return;
+            isCameraEnabled = !isCameraEnabled;
+            videoTracks.forEach(t => { t.enabled = isCameraEnabled; });
+            setVideoCallStatus(isCameraEnabled ? 'دوربین روشن است' : 'دوربین شما موقتاً قطع شد');
+        };
+
+        window.toggleLocalMic = function() {
+            if (!localCameraStream) return;
+            const audioTracks = localCameraStream.getAudioTracks();
+            if (!audioTracks.length) return;
+            isMicEnabled = !isMicEnabled;
+            audioTracks.forEach(t => { t.enabled = isMicEnabled; });
+        };
+
+        window.hangupPrivateVideoCall = async function(notifyPeer = true) {
+            if (notifyPeer && realtimeChannel && currentUser && isPrivateDmRoom(activeRoom)) {
+                try {
+                    await realtimeChannel.send({
+                        type: 'broadcast',
+                        event: 'webrtc_signal',
+                        payload: { from: currentUser.name, type: 'hangup' }
+                    });
+                } catch (e) {}
+            }
+            if (rtcPeerConnection) {
+                rtcPeerConnection.close();
+                rtcPeerConnection = null;
+            }
+            if (localCameraStream) {
+                localCameraStream.getTracks().forEach(track => track.stop());
+                localCameraStream = null;
+            }
+            const localVideo = document.getElementById('local-video-player');
+            const remoteVideo = document.getElementById('remote-video-player');
+            if (localVideo) localVideo.srcObject = null;
+            if (remoteVideo) remoteVideo.srcObject = null;
+
+            const modal = document.getElementById('private-video-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
 
         function formatDataUrlSizeKb(dataUrl) {
             if (!dataUrl || typeof dataUrl !== 'string') return '';
@@ -1470,6 +1734,7 @@
 
             syncMyProfileUI();
             renderRooms();
+            syncPrivateVideoButtonVisibility();
             await loadRoomSettingsFromCloud(activeRoom);
             renderPinnedBanner();
             renderRoomPoll();
@@ -1785,6 +2050,7 @@
         }
 
         window.leaveChatRoom = async function() {
+            hangupPrivateVideoCall(false);
             localStorage.removeItem(USER_STORAGE_KEY);
             currentUser = null;
             isAdmin = false;
@@ -1830,6 +2096,9 @@
         }
 
         window.switchRoom = async function(roomId, title, desc) {
+            if (activeRoom !== roomId) {
+                hangupPrivateVideoCall(true);
+            }
             activeRoom = roomId;
             activeRoomTitle = title.startsWith('@') || title.startsWith('🎙️') ? title : `# ${title}`;
             activeRoomDesc = desc;
@@ -1848,6 +2117,7 @@
             document.getElementById('room-search-input').value = '';
             document.getElementById('rooms-sidebar').classList.add('translate-x-full');
             cancelReply();
+            syncPrivateVideoButtonVisibility();
             renderRooms();
             await loadRoomSettingsFromCloud(roomId);
             renderPinnedBanner();
@@ -1913,6 +2183,9 @@
                     typingHideTimer = setTimeout(() => {
                         indicator.classList.add('hidden');
                     }, 2400);
+                })
+                .on('broadcast', { event: 'webrtc_signal' }, ({ payload }) => {
+                    handleIncomingWebRtcSignal(payload);
                 })
                 .subscribe();
 
@@ -2002,7 +2275,7 @@
         window.openPrivateChat = function(targetName) {
             if (!targetName || (currentUser && targetName === currentUser.name)) return;
             const dmId = getDmRoomId(targetName);
-            switchRoom(dmId, `@ گفت‌وگوی خصوصی با ${targetName}`, 'پیام خصوصی مستقیم (همگام‌سازی ابری)');
+            switchRoom(dmId, `@ گفت‌وگوی خصوصی با ${targetName}`, 'پیام خصوصی مستقیم و تماس دوربین (همگام‌سازی ابری)');
         };
 
         window.updateMyStatus = async function() {
@@ -2461,6 +2734,7 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                hangupPrivateVideoCall(true);
                 closeWebLinkModal();
                 closeUserActionModal();
                 closeTopicSuggestModal();
