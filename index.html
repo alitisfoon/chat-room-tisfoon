@@ -117,6 +117,37 @@
         </div>
     </section>
 
+    <!-- ==================== پنجره ارسال لینک وب ==================== -->
+    <div id="web-link-modal" onclick="if(event.target===this) closeWebLinkModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs items-center justify-center p-4">
+        <div class="w-full max-w-md bg-chat-panel border border-chat-border rounded-2xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-chat-border pb-3">
+                <h3 class="text-sm font-black text-white">ارسال لینک یا کارت وب</h3>
+                <button onclick="closeWebLinkModal()" class="text-gray-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitWebLinkCard(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-gray-300 mb-1">آدرس وب (URL)</label>
+                    <input type="url" id="web-link-url-input" required placeholder="https://example.com" dir="ltr"
+                        class="w-full bg-gray-950 border border-chat-border rounded-xl px-3.5 py-2.5 text-white text-left focus:outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-gray-300 mb-1">عنوان کوتاه لینک (اختیاری)</label>
+                    <input type="text" id="web-link-title-input" maxlength="80" placeholder="مثلاً: مقاله آموزشی یا صفحه ابزار"
+                        class="w-full bg-gray-950 border border-chat-border rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-gray-300 mb-1">توضیح کوتاه (اختیاری)</label>
+                    <input type="text" id="web-link-desc-input" maxlength="120" placeholder="توضیح مختصر درباره این صفحه..."
+                        class="w-full bg-gray-950 border border-chat-border rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-cyan-400">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeWebLinkModal()" class="px-3.5 py-2 rounded-xl bg-gray-800 text-gray-300">انصراف</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-gray-950 font-black">ارسال کارت وب</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ==================== منوی اقدام سریع روی کاربر فعال ==================== -->
     <div id="user-action-modal" onclick="if(event.target===this) closeUserActionModal()" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs items-center justify-center p-4">
         <div class="w-full max-w-xs bg-chat-panel border border-chat-border rounded-2xl p-4 space-y-3 shadow-2xl">
@@ -536,6 +567,7 @@
                 </div>
 
                 <input type="file" id="image-file-input" accept="image/*" class="hidden" onchange="handleImageFileSelected(event)">
+                <input type="file" id="audio-file-input" accept="audio/*" class="hidden" onchange="handleAudioFileSelected(event)">
 
                 <form onsubmit="sendMessage(event)" class="p-3 sm:p-4 bg-chat-panel border-t border-chat-border flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button type="button" onclick="openTopicSuggestModal()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-purple-300 shrink-0" title="پیشنهاد موضوع یا نظرسنجی">
@@ -544,13 +576,19 @@
                     <button type="button" onclick="toggleEmojiBar()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-amber-400 shrink-0" title="ایموجی">
                         <i data-lucide="smile" class="w-5 h-5"></i>
                     </button>
+                    <button type="button" onclick="openWebLinkModal()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-cyan-400 shrink-0" title="ارسال لینک یا کارت وب">
+                        <i data-lucide="globe" class="w-5 h-5"></i>
+                    </button>
                     <button type="button" onclick="triggerImageUpload()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-sky-400 shrink-0" title="ارسال عکس فشرده و کم‌حجم">
                         <i data-lucide="image" class="w-5 h-5"></i>
+                    </button>
+                    <button type="button" onclick="triggerAudioUpload()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-teal-300 shrink-0" title="ارسال فایل صوتی آماده (MP3/WAV/OGG)">
+                        <i data-lucide="file-audio" class="w-5 h-5"></i>
                     </button>
                     <button type="button" id="voice-record-btn" onclick="toggleVoiceRecording()" class="p-2 sm:p-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 border border-chat-border text-emerald-400 shrink-0" title="ضبط و ارسال ویس کم‌حجم">
                         <i data-lucide="mic" class="w-5 h-5"></i>
                     </button>
-                    <input type="text" id="message-input" oninput="handleTypingInput()" autocomplete="off" placeholder="پیام خود را بنویسید..."
+                    <input type="text" id="message-input" oninput="handleTypingInput()" autocomplete="off" placeholder="پیام یا لینک وب خود را بنویسید..."
                         class="flex-grow min-w-0 bg-gray-950 border border-chat-border rounded-xl px-3.5 sm:px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
                     <button type="submit" class="px-3.5 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-500 text-gray-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shrink-0 hover:opacity-95">
                         <span>ارسال</span>
@@ -603,6 +641,7 @@
         const LAST_SEEN_MSG_KEY = 'tisfoon_last_seen_msg_v1';
         const BANNED_WORDS = ['اسپم', 'تبلیغ رایگان', 'فحش', 'کلاهبرداری'];
         const MAX_COMPRESSED_DATA_LENGTH = 480000;
+        const MAX_AUDIO_FILE_BYTES = 360000;
 
         let selectedColor = 'bg-sky-500';
         let editSelectedColor = 'bg-sky-500';
@@ -665,6 +704,56 @@
             const kb = Math.max(1, Math.round(bytes / 1024));
             return `${kb} KB`;
         }
+
+        function sanitizeHttpUrl(rawUrl) {
+            const trimmed = String(rawUrl || '').trim();
+            if (!trimmed) return '';
+            const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+            try {
+                const parsed = new URL(candidate);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                    return parsed.href;
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        window.openWebLinkModal = function() {
+            const modal = document.getElementById('web-link-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        };
+
+        window.closeWebLinkModal = function() {
+            const modal = document.getElementById('web-link-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.submitWebLinkCard = async function(e) {
+            e.preventDefault();
+            const safeUrl = sanitizeHttpUrl(document.getElementById('web-link-url-input').value);
+            if (!safeUrl) {
+                alert('لطفاً یک آدرس وب معتبر با http یا https وارد کنید.');
+                return;
+            }
+            const title = (document.getElementById('web-link-title-input').value || '').trim();
+            const desc = (document.getElementById('web-link-desc-input').value || '').trim();
+            const hostname = new URL(safeUrl).hostname.replace(/^www\./, '');
+            const cardText = `[لینک وب: ${safeUrl} | عنوان: ${title || hostname} | توضیح: ${desc || 'مشاهده صفحه اینترنتی'}]`;
+
+            closeWebLinkModal();
+            document.getElementById('web-link-url-input').value = '';
+            document.getElementById('web-link-title-input').value = '';
+            document.getElementById('web-link-desc-input').value = '';
+            await sendMessage(null, null, null, cardText);
+        };
+
+        window.copyDirectLink = function(url) {
+            if (!url) return;
+            navigator.clipboard?.writeText(url);
+        };
 
         function verifyAdminSession() {
             const valid = Boolean(
@@ -815,7 +904,7 @@
             const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
             if (!msg) return;
             const rawText = String(msg.text || '').replace(/^\(پاسخ به [^:]+: [^)]+\)\s*/, '').replace(/\s*\(ویرایش‌شده\)$/, '');
-            const toCopy = rawText || (msg.image ? 'تصویر ارسالی' : (msg.audio ? 'ویس صوتی' : ''));
+            const toCopy = rawText || (msg.image ? 'تصویر ارسالی' : (msg.audio ? 'فایل صوتی' : ''));
             if (!toCopy) return;
             navigator.clipboard?.writeText(toCopy);
         };
@@ -891,23 +980,60 @@
             el.classList.add('msg-highlight');
         };
 
+        function renderWebCardHtml(url, title, desc) {
+            const safeUrl = sanitizeHttpUrl(url);
+            if (!safeUrl) return `<p class="text-xs sm:text-sm text-gray-200 break-words">${escapeHtml(url)}</p>`;
+            const host = new URL(safeUrl).hostname.replace(/^www\./, '');
+            return `
+                <div class="p-2.5 rounded-xl bg-gray-900/90 border border-cyan-500/30 space-y-1.5 my-1">
+                    <div class="flex items-center justify-between gap-2 text-[10px] text-cyan-300">
+                        <span class="font-mono truncate" dir="ltr">${escapeHtml(host)}</span>
+                        <button type="button" onclick="copyDirectLink('${escapeHtml(safeUrl)}')" class="text-gray-400 hover:text-white shrink-0">کپی لینک</button>
+                    </div>
+                    <p class="text-xs font-black text-white break-words">${escapeHtml(title || host)}</p>
+                    ${desc ? `<p class="text-[11px] text-gray-400 break-words">${escapeHtml(desc)}</p>` : ''}
+                    <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-[11px] font-bold">
+                        <span>باز کردن لینک وب</span>
+                        <span dir="ltr">↗</span>
+                    </a>
+                </div>
+            `;
+        }
+
         function formatMessageBodyHtml(rawText) {
             const text = String(rawText || '');
             const replyMatch = text.match(/^\(پاسخ به ([^:]+): ([^)]+)\)\s*(.*)$/);
+            let prefixHtml = '';
+            let bodyPart = text;
+
             if (replyMatch) {
                 const refUser = replyMatch[1];
                 const refSnippet = replyMatch[2];
-                const mainBody = replyMatch[3];
-                return `
+                bodyPart = replyMatch[3];
+                prefixHtml = `
                     <button type="button" onclick="jumpToReferencedMessage('${escapeHtml(refSnippet)}')"
                         class="block w-full text-right mb-1.5 px-2.5 py-1.5 rounded-lg bg-gray-900/80 border-r-2 border-sky-400 text-[11px] text-gray-300 hover:bg-gray-900 transition-colors">
                         <span class="font-bold text-sky-400">↩ پاسخ به ${escapeHtml(refUser)}:</span>
                         <span class="truncate block text-gray-400">${escapeHtml(refSnippet)}</span>
                     </button>
-                    <p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(mainBody)}</p>
                 `;
             }
-            return `<p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(text)}</p>`;
+
+            const cardMatch = bodyPart.match(/^\[لینک وب:\s*(.+?)\s*\|\s*عنوان:\s*(.*?)\s*\|\s*توضیح:\s*(.*?)\]$/);
+            if (cardMatch) {
+                return prefixHtml + renderWebCardHtml(cardMatch[1], cardMatch[2], cardMatch[3]);
+            }
+
+            const urlMatch = bodyPart.match(/(https?:\/\/[^\s]+)/i);
+            if (urlMatch) {
+                const detectedUrl = sanitizeHttpUrl(urlMatch[1]);
+                const cleanText = bodyPart.replace(urlMatch[1], '').trim();
+                const textHtml = cleanText ? `<p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(cleanText)}</p>` : '';
+                return prefixHtml + textHtml + (detectedUrl ? renderWebCardHtml(detectedUrl, '', '') : '');
+            }
+
+            return prefixHtml + `<p class="text-xs sm:text-sm text-gray-200 leading-relaxed break-words">${escapeHtml(bodyPart)}</p>`;
         }
 
         window.openUserActionModal = function(targetName) {
@@ -1391,7 +1517,7 @@
                         <span class="font-bold text-amber-300">${escapeHtml(ev.sender)}</span>
                         <span class="text-gray-400 font-mono">${escapeHtml(ev.room)} • ${escapeHtml(ev.time)}</span>
                     </div>
-                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: <span dir="ltr">${escapeHtml(mediaSize)}</span></p>` : ''}
+                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: <span dir="ltr" class="inline-block">${escapeHtml(mediaSize)}</span></p>` : ''}
                     ${ev.text ? `<p class="text-gray-200">${escapeHtml(ev.text)}</p>` : ''}
                     ${ev.image ? `<img src="${ev.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
                     ${ev.audio ? `<audio controls src="${ev.audio}" class="w-full h-8 mt-1"></audio>` : ''}
@@ -1561,7 +1687,7 @@
                             <button onclick="deleteMessageById('${m.id}')" class="text-rose-400 hover:underline">حذف</button>
                         </div>
                     </div>
-                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: <span dir="ltr">${escapeHtml(mediaSize)}</span></p>` : ''}
+                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: <span dir="ltr" class="inline-block">${escapeHtml(mediaSize)}</span></p>` : ''}
                     ${m.text ? `<p class="text-gray-200">${escapeHtml(m.text)}</p>` : ''}
                     ${m.image ? `<img src="${m.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
                     ${m.audio ? `<audio controls src="${m.audio}" class="w-full h-8 mt-1"></audio>` : ''}
@@ -2031,8 +2157,8 @@
                             </div>
                             <span class="text-gray-500 font-mono">${escapeHtml(m.time || '')}</span>
                         </div>
-                        ${m.image ? `<div class="space-y-1"><img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">${imgSize ? `<span class="inline-block text-[10px] font-mono text-sky-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم تصویر: <span dir="ltr">${escapeHtml(imgSize)}</span></span>` : ''}</div>` : ''}
-                        ${m.audio ? `<div class="space-y-1"><audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>${audioSize ? `<span class="inline-block text-[10px] font-mono text-emerald-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم ویس: <span dir="ltr">${escapeHtml(audioSize)}</span></span>` : ''}</div>` : ''}
+                        ${m.image ? `<div class="space-y-1"><img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">${imgSize ? `<span class="inline-block text-[10px] font-mono text-sky-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم تصویر: <span dir="ltr" class="inline-block">${escapeHtml(imgSize)}</span></span>` : ''}</div>` : ''}
+                        ${m.audio ? `<div class="space-y-1"><audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>${audioSize ? `<span class="inline-block text-[10px] font-mono text-emerald-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم صوت: <span dir="ltr" class="inline-block">${escapeHtml(audioSize)}</span></span>` : ''}</div>` : ''}
                         ${m.text ? formatMessageBodyHtml(m.text) : ''}
                         <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50 flex-wrap">
                             <div class="flex items-center gap-1 flex-wrap">${renderReactionsHtml(m)}</div>
@@ -2111,6 +2237,37 @@
             });
         }
 
+        window.triggerAudioUpload = function() {
+            document.getElementById('audio-file-input').click();
+        };
+
+        window.handleAudioFileSelected = async function(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (!String(file.type || '').startsWith('audio/')) {
+                alert('لطفاً یک فایل صوتی معتبر انتخاب کنید.');
+                e.target.value = '';
+                return;
+            }
+            if (file.size > MAX_AUDIO_FILE_BYTES) {
+                alert('حجم فایل صوتی زیاد است؛ لطفاً فایل صوتی زیر ۳۵۰ کیلوبایت انتخاب کنید.');
+                e.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = async () => {
+                const dataUrl = String(reader.result || '');
+                if (!dataUrl || dataUrl.length > MAX_COMPRESSED_DATA_LENGTH) {
+                    alert('امکان ارسال این فایل صوتی وجود ندارد.');
+                    return;
+                }
+                await sendMessage(null, null, dataUrl, `فایل صوتی: ${file.name}`);
+            };
+            reader.onerror = () => alert('خطا در خواندن فایل صوتی.');
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        };
+
         window.sendMessage = async function(e, customImage = null, customAudio = null, customLabel = null) {
             if (e) e.preventDefault();
             if (!currentUser) return;
@@ -2156,7 +2313,7 @@
                     sender: currentUser.name,
                     room: activeRoom,
                     time,
-                    text: text || (customAudio ? 'ویس صوتی کم‌حجم ارسال شد' : 'تصویر فشرده ارسال شد'),
+                    text: text || (customAudio ? 'فایل صوتی ارسال شد' : 'تصویر فشرده ارسال شد'),
                     image: customImage || null,
                     audio: customAudio || null
                 });
@@ -2254,7 +2411,7 @@
         window.setReplyById = function(msgId) {
             const msg = currentRoomMessages.find(m => String(m.id) === String(msgId));
             if (!msg) return;
-            const fallbackLabel = msg.audio ? 'ویس صوتی' : (msg.image ? 'تصویر ارسالی' : 'فایل پیوست');
+            const fallbackLabel = msg.audio ? 'فایل صوتی' : (msg.image ? 'تصویر ارسالی' : 'فایل پیوست');
             const cleanText = String(msg.text || fallbackLabel).replace(/\s*\(ویرایش‌شده\)$/, '');
             replyTarget = { sender: msg.sender, text: cleanText.slice(0, 50) };
             document.getElementById('reply-to-user').textContent = msg.sender;
@@ -2304,6 +2461,7 @@
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                closeWebLinkModal();
                 closeUserActionModal();
                 closeTopicSuggestModal();
                 closeEditMessageModal();
