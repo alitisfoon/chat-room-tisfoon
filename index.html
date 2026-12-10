@@ -658,6 +658,14 @@
             { id: 'support', name: 'پشتیبانی و راهنما', desc: 'پرسش و پاسخ و ارتباط با مدیر', vibe: 'راهنمایی و ارتباط با مدیریت', icon: 'life-buoy' }
         ];
 
+        function formatDataUrlSizeKb(dataUrl) {
+            if (!dataUrl || typeof dataUrl !== 'string') return '';
+            const base64Part = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            const bytes = Math.max(0, Math.floor((base64Part.length * 3) / 4));
+            const kb = Math.max(1, Math.round(bytes / 1024));
+            return `${kb} KB`;
+        }
+
         function verifyAdminSession() {
             const valid = Boolean(
                 currentUser &&
@@ -1366,17 +1374,20 @@
                 box.innerHTML = `<p class="text-gray-500 text-center py-8">هنوز فعالیت جدیدی در این جلسه ثبت نشده است.</p>`;
                 return;
             }
-            box.innerHTML = adminLiveEvents.map(ev => `
+            box.innerHTML = adminLiveEvents.map(ev => {
+                const mediaSize = ev.image ? formatDataUrlSizeKb(ev.image) : (ev.audio ? formatDataUrlSizeKb(ev.audio) : '');
+                return `
                 <div class="p-2.5 rounded-xl bg-chat-panel border border-chat-border space-y-1.5">
                     <div class="flex items-center justify-between text-[11px]">
                         <span class="font-bold text-amber-300">${escapeHtml(ev.sender)}</span>
                         <span class="text-gray-400 font-mono">${escapeHtml(ev.room)} • ${escapeHtml(ev.time)}</span>
                     </div>
+                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: ${escapeHtml(mediaSize)}</p>` : ''}
                     ${ev.text ? `<p class="text-gray-200">${escapeHtml(ev.text)}</p>` : ''}
                     ${ev.image ? `<img src="${ev.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
                     ${ev.audio ? `<audio controls src="${ev.audio}" class="w-full h-8 mt-1"></audio>` : ''}
                 </div>
-            `).join('');
+            `}).join('');
         }
 
         function renderBlockedChips() {
@@ -1530,7 +1541,9 @@
                 container.innerHTML = `<p class="text-gray-500 text-center py-8">پیامی در دیتابیس ثبت نشده است.</p>`;
                 return;
             }
-            container.innerHTML = data.map(m => `
+            container.innerHTML = data.map(m => {
+                const mediaSize = m.image ? formatDataUrlSizeKb(m.image) : (m.audio ? formatDataUrlSizeKb(m.audio) : '');
+                return `
                 <div class="p-2.5 rounded-xl bg-chat-panel border border-chat-border space-y-1.5">
                     <div class="flex items-center justify-between text-[11px]">
                         <span class="font-bold text-sky-400">${escapeHtml(m.sender)} <span class="text-gray-500 font-normal">در ${escapeHtml(m.room)}</span></span>
@@ -1539,11 +1552,12 @@
                             <button onclick="deleteMessageById('${m.id}')" class="text-rose-400 hover:underline">حذف</button>
                         </div>
                     </div>
+                    ${mediaSize ? `<p class="text-[10px] text-sky-300 font-mono">حجم فایل: ${escapeHtml(mediaSize)}</p>` : ''}
                     ${m.text ? `<p class="text-gray-200">${escapeHtml(m.text)}</p>` : ''}
                     ${m.image ? `<img src="${m.image}" class="rounded-lg max-h-36 object-cover border border-chat-border">` : ''}
                     ${m.audio ? `<audio controls src="${m.audio}" class="w-full h-8 mt-1"></audio>` : ''}
                 </div>
-            `).join('');
+            `}).join('');
         };
 
         window.pinMessageText = async function(text) {
@@ -1985,6 +1999,9 @@
                 const isUnreadNew = !query && !mediaOnlyFilter && prevSeenId > 0 && Number(m.id || 0) > prevSeenId && !isMine && !unreadMarkerInserted;
                 if (isUnreadNew) unreadMarkerInserted = true;
 
+                const imgSize = m.image ? formatDataUrlSizeKb(m.image) : '';
+                const audioSize = m.audio ? formatDataUrlSizeKb(m.audio) : '';
+
                 const dividerHtml = isUnreadNew ? `
                     <div class="flex items-center gap-2 py-1">
                         <div class="flex-grow h-px bg-emerald-400/40"></div>
@@ -2003,8 +2020,8 @@
                             </div>
                             <span class="text-gray-500 font-mono">${escapeHtml(m.time || '')}</span>
                         </div>
-                        ${m.image ? `<img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">` : ''}
-                        ${m.audio ? `<audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>` : ''}
+                        ${m.image ? `<div class="space-y-1"><img src="${m.image}" alt="تصویر" class="rounded-xl max-h-56 object-cover border border-chat-border">${imgSize ? `<span class="inline-block text-[10px] font-mono text-sky-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم تصویر: ${escapeHtml(imgSize)}</span>` : ''}</div>` : ''}
+                        ${m.audio ? `<div class="space-y-1"><audio controls src="${m.audio}" class="w-full max-w-xs h-9 my-1"></audio>${audioSize ? `<span class="inline-block text-[10px] font-mono text-emerald-300/90 bg-gray-900/90 px-2 py-0.5 rounded-md">حجم ویس: ${escapeHtml(audioSize)}</span>` : ''}</div>` : ''}
                         ${m.text ? formatMessageBodyHtml(m.text) : ''}
                         <div class="flex items-center justify-between gap-2 pt-1.5 text-[11px] text-gray-400 border-t border-chat-border/50 flex-wrap">
                             <div class="flex items-center gap-1 flex-wrap">${renderReactionsHtml(m)}</div>
