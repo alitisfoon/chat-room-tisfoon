@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://chat-room-tisfoon.alitisfoonhi.workers.dev/sitemap.xml
